@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ivr-box">
+    <div class="ivr-header">
+        <div>
+            <h1 id="portalTitle">Customer Self-Service Portal</h1>
+            <p class="subtitle" id="portalSubtitle">Loading account details…</p>
+        </div>
+        <div class="lang-toggle">
+            <button id="btnEN" class="lang-btn active" onclick="setLang('en')">EN</button>
+            <button id="btnBM" class="lang-btn" onclick="setLang('ms')">BM</button>
+        </div>
+    </div>
+
+    <div id="portalBody" style="margin-top:20px;"></div>
+
+    <div class="buttons" style="margin-top:20px;">
+        <button id="backBtn" class="btn-blue" onclick="window.location.href='/ivr'">⬅ Back to IVR</button>
+        <button id="rateBtn" class="btn-green" onclick="window.location.href='/feedback'">⭐ Rate Service</button>
+    </div>
+</div>
+
+<script>
+const deptFromUrl = decodeURIComponent(window.location.pathname.split('/department/')[1] || 'Billing');
+const urlParams = new URLSearchParams(window.location.search);
+let currentLang = urlParams.get('lang') === 'ms' ? 'ms' : 'en';
+
+const portalTitle = document.getElementById('portalTitle');
+const portalSubtitle = document.getElementById('portalSubtitle');
+const portalBody = document.getElementById('portalBody');
+const btnEN = document.getElementById('btnEN');
+const btnBM = document.getElementById('btnBM');
+const backBtn = document.getElementById('backBtn');
+const rateBtn = document.getElementById('rateBtn');
+
+const DEPT_DATA = {
+    Billing: {
+        en: {
+            title: 'Billing & Payment Portal',
+            subtitle: 'Account summary retrieved via VoiceFlow.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Account Number', 'VF-8841-2290'],
+                ['Current Plan', 'Family Fiber 500Mbps'],
+                ['Outstanding Balance', 'RM 148.50'],
+                ['Due Date', '30 December 2026'],
+                ['Payment Status', 'Unpaid']
+            ],
+            action: 'Pay RM 148.50 Now'
+        },
+        ms: {
+            title: 'Portal Bil & Pembayaran',
+            subtitle: 'Ringkasan akaun diperoleh melalui VoiceFlow.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Nombor Akaun', 'VF-8841-2290'],
+                ['Pelan Semasa', 'Family Fiber 500Mbps'],
+                ['Baki Tertunggak', 'RM 148.50'],
+                ['Tarikh Luput', '30 Disember 2026'],
+                ['Status Pembayaran', 'Belum Dibayar']
+            ],
+            action: 'Bayar RM 148.50 Sekarang'
+        }
+    },
+    'Technical Support': {
+        en: {
+            title: 'Technical Support Portal',
+            subtitle: 'Service ticket created automatically.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Ticket Number', '#VF-2048'],
+                ['Issue Reported', 'Internet / WiFi Disconnection'],
+                ['Diagnostic Result', 'Line drop detected'],
+                ['Assigned Technician', 'Unit 7 (ETA 24 hours)'],
+                ['Ticket Status', 'In Progress']
+            ],
+            action: 'Confirm Ticket'
+        },
+        ms: {
+            title: 'Portal Sokongan Teknikal',
+            subtitle: 'Tiket perkhidmatan dicipta secara automatik.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Nombor Tiket', '#VF-2048'],
+                ['Masalah Dilaporkan', 'Internet / WiFi Terputus'],
+                ['Hasil Diagnostik', 'Kesan talian terputus'],
+                ['Juruteknik Ditugaskan', 'Unit 7 (Anggaran 24 jam)'],
+                ['Status Tiket', 'Sedang Diproses']
+            ],
+            action: 'Sahkan Tiket'
+        }
+    },
+    Appointments: {
+        en: {
+            title: 'Appointment Portal',
+            subtitle: 'Your appointment slot has been reserved.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Reference Number', 'APT-7731'],
+                ['Service Type', 'Customer Service Visit'],
+                ['Date & Time', '29 December 2026, 10:30 AM'],
+                ['Location', 'Putrajaya Service Centre'],
+                ['Status', 'Confirmed']
+            ],
+            action: 'Confirm Appointment'
+        },
+        ms: {
+            title: 'Portal Tempahan Janji Temu',
+            subtitle: 'Slot janji temu anda telah ditempah.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Nombor Rujukan', 'APT-7731'],
+                ['Jenis Perkhidmatan', 'Lawatan Khidmat Pelanggan'],
+                ['Tarikh & Masa', '29 Disember 2026, 10:30 AM'],
+                ['Lokasi', 'Pusat Perkhidmatan Putrajaya'],
+                ['Status', 'Disahkan']
+            ],
+            action: 'Sahkan Janji Temu'
+        }
+    },
+    Account: {
+        en: {
+            title: 'Account Management Portal',
+            subtitle: 'Profile and membership details.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Member Name', 'Ahmad Razak'],
+                ['Member ID', 'MEM-2026-7781'],
+                ['Account Status', 'Active'],
+                ['Registered Email', 'ahmad@example.com'],
+                ['Verification', 'Verified']
+            ],
+            action: 'Update Profile'
+        },
+        ms: {
+            title: 'Portal Pengurusan Akaun',
+            subtitle: 'Butiran profil dan keahlian anda.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Nama Ahli', 'Ahmad Razak'],
+                ['ID Ahli', 'MEM-2026-7781'],
+                ['Status Akaun', 'Aktif'],
+                ['E-mel Berdaftar', 'ahmad@example.com'],
+                ['Pengesahan', 'Disahkan']
+            ],
+            action: 'Kemaskini Profil'
+        }
+    },
+    'Human Operator': {
+        en: {
+            title: 'Customer Care Live Transfer',
+            subtitle: 'Priority queue for live customer care.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Queue Position', '#1'],
+                ['Estimated Wait', 'Less than 30 seconds'],
+                ['Assigned Agent', 'Siti Nurhaliza (CC-102)'],
+                ['Department', 'General Customer Care'],
+                ['Status', 'Connecting…']
+            ],
+            action: 'Simulate Agent Answered'
+        },
+        ms: {
+            title: 'Pemindahan Langsung Khidmat Pelanggan',
+            subtitle: 'Barisan keutamaan untuk khidmat pelanggan langsung.',
+            account: 'Ahmad Razak • 012-8841-2290',
+            fields: [
+                ['Kedudukan Barisan', '#1'],
+                ['Anggaran Menunggu', 'Kurang daripada 30 saat'],
+                ['Petugas Ditugaskan', 'Siti Nurhaliza (CC-102)'],
+                ['Jabatan', 'Khidmat Pelanggan Am'],
+                ['Status', 'Menyambung…']
+            ],
+            action: 'Simulasi Petugas Menjawab'
+        }
+    }
+};
+
+function renderPortal() {
+    const key = Object.keys(DEPT_DATA).find(k =>
+        k.toLowerCase() === deptFromUrl.toLowerCase()
+    ) || 'Billing';
+
+    const data = DEPT_DATA[key][currentLang];
+    portalTitle.textContent = data.title;
+    portalSubtitle.textContent = data.subtitle;
+    btnEN.classList.toggle('active', currentLang === 'en');
+    btnBM.classList.toggle('active', currentLang === 'ms');
+
+    portalBody.innerHTML = `
+        <div style="background:#f7fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px 20px; margin-bottom:16px;">
+            <p style="margin:0; font-weight:700; color:#1a2b4c; font-size:18px;">${data.account}</p>
+        </div>
+        <div class="stat" style="text-align:left; padding:25px; margin-bottom:20px;">
+            ${data.fields.map(([label, value]) => `
+                <div style="margin-bottom:14px;">
+                    <h3 style="margin-bottom:4px;">${label}</h3>
+                    <p style="font-size:20px; margin:0; color:#1a2b4c; font-weight:bold;">${value}</p>
+                </div>
+            `).join('')}
+            <div class="buttons" style="margin-top:20px;">
+                <button class="btn-green" onclick="handleAction('${data.action}')">${data.action}</button>
+            </div>
+        </div>
+    `;
+
+    backBtn.textContent = currentLang === 'ms' ? '⬅ Kembali ke IVR' : '⬅ Back to IVR';
+    rateBtn.textContent = currentLang === 'ms' ? '⭐ Beri Penilaian' : '⭐ Rate Service';
+}
+
+function handleAction(actionLabel) {
+    const msg = currentLang === 'ms'
+        ? `✅ ${actionLabel}: Tindakan berjaya diselesaikan (Demo FYP).`
+        : `✅ ${actionLabel}: Action completed successfully (FYP Demo).`;
+    alert(msg);
+}
+
+function setLang(lang) {
+    currentLang = lang;
+    renderPortal();
+}
+
+renderPortal();
+</script>
+{% endblock %}

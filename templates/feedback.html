@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="feedback-box">
+    <h1>How was your call?</h1>
+    <div class="stars">
+        <span onclick="rate(1)">⭐</span>
+        <span onclick="rate(2)">⭐</span>
+        <span onclick="rate(3)">⭐</span>
+        <span onclick="rate(4)">⭐</span>
+        <span onclick="rate(5)">⭐</span>
+    </div>
+    <p id="selected">Click a star to rate</p>
+    <textarea id="comment" placeholder="Any comments? (optional)"></textarea>
+    <button onclick="submitFeedback()" class="btn-blue">Submit</button>
+</div>
+
+<script>
+let chosenRating = 0;
+
+function rate(n) {
+    chosenRating = n;
+    document.getElementById('selected').textContent = `You rated: ${n} star(s)`;
+    document.querySelectorAll('.stars span').forEach((s, i) => {
+        s.style.opacity = i < n ? '1' : '0.3';
+    });
+}
+
+function submitFeedback() {
+    if (!chosenRating) {
+        alert('Please select a rating');
+        return;
+    }
+    fetch('/api/feedback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            rating: chosenRating,
+            comment: document.getElementById('comment').value
+        })
+    }).then(() => {
+        alert('Thank you for your feedback!');
+        window.location.href = '/ivr';
+    });
+}
+</script>
+{% endblock %}

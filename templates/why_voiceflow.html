@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ivr-box">
+    <h1>Why VoiceFlow is Better than Traditional IVR</h1>
+    <p style="color:#718096;margin-bottom:20px;">Based on FYP survey (n=47) &amp; HCI principles (Nielsen’s Heuristics &amp; Cognitive Load Theory)</p>
+
+    <div class="stats" style="margin-bottom:25px; flex-wrap:wrap;">
+        <div class="stat" style="border-top-color:#e53e3e;"><h3>Frustrated Users</h3><p style="color:#e53e3e;">95.7%</p></div>
+        <div class="stat" style="border-top-color:#e53e3e;"><h3>Failed to Reach Human</h3><p style="color:#e53e3e;">70.2%</p></div>
+        <div class="stat" style="border-top-color:#38a169;"><h3>Want User-Centered IVR</h3><p style="color:#38a169;">93.6%</p></div>
+    </div>
+
+    <h2 style="margin-top:25px;">Before vs After (User Flow Comparison)</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:15px;">
+        <div class="stat" style="border-top-color:#e53e3e; text-align:left;">
+            <h3>❌ Traditional IVR (Before)</h3>
+            <p style="font-size:15px; line-height:1.7;">
+                Call → Press 1 → Press 3 → Press 0 → Wait 2 mins → Repeat details → Hang up frustrated
+            </p>
+        </div>
+        <div class="stat" style="border-top-color:#38a169; text-align:left;">
+            <h3>✅ VoiceFlow (After)</h3>
+            <p style="font-size:15px; line-height:1.7;">
+                Call → Speak naturally ("My internet is broken") → Auto-routed → Portal opens in &lt; 10 sec
+            </p>
+        </div>
+    </div>
+
+    <h2 style="margin-top:25px;">Side-by-Side Comparison</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Problem in Current IVR</th>
+                <th>How VoiceFlow Fixes It</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>45.7% say menus are too long</td>
+                <td>Natural language &amp; max 3–4 quick options</td>
+            </tr>
+            <tr>
+                <td>43.5% say options are confusing</td>
+                <td>Smart bilingual NLU (English + BM)</td>
+            </tr>
+            <tr>
+                <td>34.8% say “can’t speak, only press buttons”</td>
+                <td>Voice input + typing fallback + quick chips</td>
+            </tr>
+            <tr>
+                <td>70.2% fail to reach a human operator</td>
+                <td>One-tap / one-sentence “Human Operator” at every level</td>
+            </tr>
+            <tr>
+                <td>No tracking of user satisfaction</td>
+                <td>Every call stores transcript, language, resolution time &amp; rating</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 style="margin-top:25px;">What Happens After Routing?</h2>
+    <p>Unlike traditional IVR that simply says “Connecting you…”, VoiceFlow immediately opens a <strong>Resolution Portal</strong> showing:</p>
+    <ul style="margin:12px 0 20px 20px; line-height:1.8;">
+        <li>💳 <strong>Billing:</strong> Real bill amount, account number, due date, and simulated Pay button</li>
+        <li>🔧 <strong>Technical Support:</strong> Auto-generated ticket &amp; engineer status</li>
+        <li>📅 <strong>Appointments:</strong> Confirmed reference &amp; booking slot</li>
+        <li>👤 <strong>Account:</strong> Verified member profile summary</li>
+        <li>🧑‍💼 <strong>Human Operator:</strong> Queue position &amp; estimated wait</li>
+    </ul>
+
+    <div class="buttons">
+        <button class="btn-green" onclick="window.location.href='/ivr'">🎙️ Try VoiceFlow Demo Now</button>
+        <button class="btn-blue" onclick="window.location.href='/admin/dashboard'">📊 View Admin Analytics</button>
+    </div>
+</div>
+{% endblock %}

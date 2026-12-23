@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VoiceFlow</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav>
+        <span class="logo">🎙️ VoiceFlow</span>
+        <div>
+            <a href="/ivr">Call</a>
+            <a href="/why-voiceflow">Why VoiceFlow?</a>
+            {% if session.get('user_id') %}
+                <a href="/admin/dashboard">Dashboard</a>
+                <a href="/logout">Logout</a>
+            {% else %}
+                <a href="/login">Admin</a>
+            {% endif %}
+        </div>
+    </nav>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

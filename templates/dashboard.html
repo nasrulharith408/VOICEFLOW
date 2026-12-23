@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard — Welcome {{ username }}</h1>
+
+<div class="stats" style="flex-wrap:wrap;">
+    <div class="stat"><h3>Total Calls</h3><p id="total">0</p></div>
+    <div class="stat"><h3>Resolved</h3><p id="resolved">0</p></div>
+    <div class="stat"><h3>Resolution Rate</h3><p id="rate">0%</p></div>
+    <div class="stat"><h3>Avg Rating</h3><p id="avg">0</p></div>
+    <div class="stat"><h3>Avg Time (s)</h3><p id="avgtime">0</p></div>
+    <div class="stat" style="border-top-color:#e53e3e;"><h3>Unrecognized</h3><p id="fallback">0</p></div>
+</div>
+
+<h2>Department Routing</h2>
+<table id="deptTable">
+    <thead><tr><th>Department</th><th>Calls</th></tr></thead>
+    <tbody></tbody>
+</table>
+
+<h2>Recent Calls</h2>
+<table id="callsTable">
+    <thead><tr><th>Time</th><th>Department</th><th>Status</th><th>Rating</th><th>Transcript</th></tr></thead>
+    <tbody></tbody>
+</table>
+
+<script>
+fetch('/admin/api/stats').then(r => r.json()).then(data => {
+    document.getElementById('total').textContent = data.total_calls;
+    document.getElementById('resolved').textContent = data.resolved_calls;
+    document.getElementById('rate').textContent = data.resolution_rate + '%';
+    document.getElementById('avg').textContent = data.avg_rating;
+    document.getElementById('avgtime').textContent = data.avg_time_sec + 's';
+    document.getElementById('fallback').textContent = data.fallback_count;
+
+    const tbody = document.querySelector('#deptTable tbody');
+    tbody.innerHTML = '';
+    data.by_department.forEach(d => {
+        tbody.innerHTML += `<tr><td>${d.dept}</td><td>${d.count}</td></tr>`;
+    });
+});
+
+fetch('/admin/api/recent_calls').then(r => r.json()).then(calls => {
+    const tbody = document.querySelector('#callsTable tbody');
+    tbody.innerHTML = '';
+    calls.forEach(c => {
+        tbody.innerHTML += `<tr>
+            <td>${c.start_time || '-'}</td>
+            <td>${c.department_routed || '-'}</td>
+            <td>${c.status}</td>
+            <td>${c.rating || '-'} ⭐</td>
+            <td><a href="/admin/transcript/${c.session_id}">View</a></td>
+        </tr>`;
+    });
+});
+</script>
+{% endblock %}

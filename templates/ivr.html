@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ivr-box">
+    <div class="ivr-header">
+        <div>
+            <h1>VoiceFlow</h1>
+            <p class="subtitle" id="subtitle">Smart IVR — Speak naturally, no button maze</p>
+        </div>
+        <div class="lang-toggle">
+            <button id="btnEN" class="lang-btn active" onclick="setLanguage('en')">EN</button>
+            <button id="btnBM" class="lang-btn" onclick="setLanguage('ms')">BM</button>
+        </div>
+    </div>
+
+    <div id="listeningBanner" class="listening-banner" style="display:none;">
+        <span class="pulse-dot"></span>
+        <span id="listeningText">🎧 Listening… please speak now</span>
+    </div>
+
+    <p id="status">Click <strong>Start Call</strong> to begin</p>
+
+    <div class="buttons">
+        <button id="startBtn" class="btn-blue" style="width:100%;">📞 Start Call</button>
+        <button id="micBtn" class="btn-green" disabled>🎤 Speak</button>
+        <button id="endBtn" class="btn-red" disabled>❌ End Call</button>
+    </div>
+
+    <div id="chat" class="chat">
+        <p class="placeholder">VoiceFlow will talk here…</p>
+    </div>
+
+    <div id="quick" class="quick" style="display:none">
+        <p id="quickTitle">💡 Quick options:</p>
+        <div class="chips" id="quickChips"></div>
+    </div>
+
+    <div id="textFallback" style="display:none; margin-top:15px;">
+        <input type="text" id="typedInput" placeholder="Or type what you need and press Enter…"
+               style="width:100%; padding:12px; border-radius:8px; border:1px solid #cbd5e0; font-size:16px;">
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/ivr.js') }}"></script>
+{% endblock %}
