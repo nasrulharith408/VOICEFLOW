@@ -2,6 +2,7 @@ let isCallActive = false;
 let recognition = null;
 let currentLang = 'en';
 let humanVoice = null;
+let selectedUserType = 'citizen';
 
 const statusEl = document.getElementById('status');
 const startBtn = document.getElementById('startBtn');
@@ -66,18 +67,29 @@ function setLanguage(lang) {
     if (quickTitle) {
         quickTitle.textContent = lang === 'ms' ? '💡 Pilihan pantas:' : '💡 Quick options:';
     }
+    const userTypeTitle = document.getElementById('userTypeTitle');
+    if (userTypeTitle) {
+        userTypeTitle.innerHTML = lang === 'ms'
+            ? '<strong>Siapa yang anda ingin bantu?</strong>'
+            : '<strong>Who are you calling for?</strong>';
+    }
+    document.querySelectorAll('.user-type').forEach((button) => {
+        const labels = {
+            en: { citizen: '👥 Citizen', customer: '🛒 Customer', patient: '🏥 Patient', business: '🏢 Business' },
+            ms: { citizen: '👥 Warganegara', customer: '🛒 Pelanggan', patient: '🏥 Pesakit', business: '🏢 Perniagaan' }
+        };
+        button.textContent = labels[lang][button.dataset.type];
+    });
     if (quickChips) {
         const chips = lang === 'ms' ? [
             ['Saya nak bayar bil', '💳 Bayar bil'],
             ['Internet saya rosak', '🔧 Internet rosak'],
             ['Buat tempahan janji temu', '📅 Tempahan'],
-            ['Kemaskini akaun saya', '👤 Kemaskini akaun'],
             ['Cakap dengan manusia', '🧑‍💼 Petugas manusia']
         ] : [
             ['I want to pay my bill', '💳 Pay my bill'],
             ['My internet is broken', '🔧 Internet broken'],
             ['Book an appointment', '📅 Book appointment'],
-            ['Update my account', '👤 Update account'],
             ['Talk to a human', '🧑‍💼 Human operator']
         ];
         quickChips.innerHTML = chips.map(
@@ -212,6 +224,8 @@ if (typedInput) {
 startBtn.addEventListener('click', async () => {
     isCallActive = true;
     startBtn.style.display = 'none';
+    const userTypePanel = document.getElementById('userTypePanel');
+    if (userTypePanel) userTypePanel.style.display = 'none';
     micBtn.disabled = false;
     endBtn.disabled = false;
     quick.style.display = 'block';
@@ -223,7 +237,7 @@ startBtn.addEventListener('click', async () => {
         const res = await fetch('/api/start_call', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ language: currentLang })
+            body: JSON.stringify({ language: currentLang, user_type: selectedUserType })
         });
         const data = await res.json();
         removeLoadingBubble();
@@ -291,4 +305,12 @@ async function endCall() {
 }
 
 endBtn.addEventListener('click', endCall);
+document.querySelectorAll('.user-type').forEach((button) => {
+    button.addEventListener('click', () => {
+        selectedUserType = button.dataset.type;
+        document.querySelectorAll('.user-type').forEach((item) => {
+            item.classList.toggle('active', item === button);
+        });
+    });
+});
 setLanguage('en');

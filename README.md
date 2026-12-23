@@ -2,6 +2,17 @@
 
 VoiceFlow is a Windows desktop application for handling bilingual voice and text IVR interactions.
 
+## Thesis-aligned features
+
+- User type selection: citizen, customer, patient, or business
+- English and Bahasa Melayu voice and text support
+- Maximum four primary choices: billing, technical support, appointment, or human operator
+- Quick human access available throughout the call
+- Automatic human routing after two failed intent-recognition attempts
+- Callback request for the human queue
+- Department portals and call feedback
+- SQLite call transcripts and administrator analytics
+
 ## Install on Windows
 
 1. Open the [VoiceFlow GitHub repository](https://github.com/nasrulharith408/VOICEFLOW).

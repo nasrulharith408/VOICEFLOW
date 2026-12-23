@@ -40,6 +40,8 @@ def stats():
             "SELECT COUNT(*) AS c FROM call_transcripts WHERE speaker='system' "
             "AND (message LIKE '%didn''t%' OR message LIKE '%tidak dapat%' OR message LIKE '%tidak faham%')",
             fetch=True)[0]['c']
+        callback_count = execute_query(
+            "SELECT COUNT(*) AS c FROM callback_requests", fetch=True)[0]['c']
 
         return jsonify({
             'total_calls': total,
@@ -48,6 +50,7 @@ def stats():
             'avg_rating': round(float(avg), 2) if avg else 0,
             'avg_time_sec': round(float(avg_time), 1) if avg_time else 0,
             'fallback_count': fallback_count,
+            'callback_count': callback_count,
             'by_department': by_dept
         })
     except Exception as e:

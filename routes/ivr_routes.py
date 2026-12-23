@@ -38,6 +38,8 @@ def start_call():
     data = request.get_json(silent=True) or {}
     lang = data.get('language', 'en')
     user_type = data.get('user_type', 'citizen')
+    if user_type not in ('citizen', 'customer', 'patient', 'business'):
+        user_type = 'citizen'
     session_id = session.get('call_session_id')
 
     if not session_id:
@@ -56,7 +58,7 @@ def start_call():
         else:
             execute_query(
                 "UPDATE call_sessions SET status='active', resolved=FALSE, "
-                "department_routed=NULL, end_time=NULL, user_type=%s "
+                "department_routed=NULL, end_time=NULL, fallback_count=0, user_type=%s "
                 "WHERE session_id=%s", (user_type, session_id)
             )
 
@@ -102,6 +104,20 @@ def process_speech():
         menus = _get_menus()
         department, _db_msg, detected_lang = match_department(user_text, menus)
         reply_lang = ui_lang if ui_lang in ('en', 'ms') else detected_lang
+
+        if not department:
+            fallback_count = execute_query(
+                "SELECT fallback_count FROM call_sessions WHERE session_id=%s",
+                (session_id,), fetch=True
+            )[0]['fallback_count'] or 0
+            fallback_count += 1
+            execute_query(
+                "UPDATE call_sessions SET fallback_count=%s WHERE session_id=%s",
+                (fallback_count, session_id)
+            )
+            if fallback_count >= 2:
+                department = 'Human Operator'
+                _db_msg = None
 
         if department:
             status = 'transferred' if department == 'Human Operator' else 'active'
@@ -180,5 +196,34 @@ def submit_feedback():
             (session_id,)
         )
         return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': 'Server error', 'detail': str(e)}), 500
+
+
+@ivr_bp.route('/callback', methods=['POST'])
+def request_callback():
+    data = request.get_json(silent=True) or {}
+    session_id = session.get('call_session_id')
+    phone_number = (data.get('phone_number') or '').strip()[:30]
+
+    if not session_id:
+        return jsonify({'error': 'No active session'}), 400
+    if not phone_number:
+        return jsonify({'error': 'Phone number is required'}), 400
+
+    try:
+        execute_query(
+            "INSERT INTO callback_requests (session_id, phone_number) "
+            "VALUES (%s, %s)", (session_id, phone_number)
+        )
+        execute_query(
+            "UPDATE call_sessions SET status='callback_requested', "
+            "department_routed='Human Operator' WHERE session_id=%s",
+            (session_id,)
+        )
+        return jsonify({
+            'success': True,
+            'message': 'Callback registered. A human operator will contact you.'
+        })
     except Exception as e:
         return jsonify({'error': 'Server error', 'detail': str(e)}), 500

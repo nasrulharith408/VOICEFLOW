@@ -158,7 +158,7 @@ const DEPT_DATA = {
                 ['Department', 'General Customer Care'],
                 ['Status', 'Connecting…']
             ],
-            action: 'Simulate Agent Answered'
+            action: 'Request a Callback'
         },
         ms: {
             title: 'Pemindahan Langsung Khidmat Pelanggan',
@@ -171,7 +171,7 @@ const DEPT_DATA = {
                 ['Jabatan', 'Khidmat Pelanggan Am'],
                 ['Status', 'Menyambung…']
             ],
-            action: 'Simulasi Petugas Menjawab'
+            action: 'Minta Panggilan Balik'
         }
     }
 };
@@ -209,6 +209,23 @@ function renderPortal() {
 }
 
 function handleAction(actionLabel) {
+    if (key === 'Human Operator' && /callback|Panggilan/i.test(actionLabel)) {
+        const phonePrompt = currentLang === 'ms'
+            ? 'Masukkan nombor telefon untuk panggilan balik:'
+            : 'Enter your phone number for a callback:';
+        const phoneNumber = prompt(phonePrompt);
+        if (!phoneNumber) return;
+        fetch('/api/callback', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ phone_number: phoneNumber })
+        }).then(response => response.json()).then(data => {
+            alert(data.message || data.error);
+        }).catch(() => alert(currentLang === 'ms'
+            ? 'Panggilan balik tidak dapat didaftarkan.'
+            : 'Callback could not be registered.'));
+        return;
+    }
     const msg = currentLang === 'ms'
         ? `✅ ${actionLabel}: Tindakan berjaya diselesaikan (Demo FYP).`
         : `✅ ${actionLabel}: Action completed successfully (FYP Demo).`;

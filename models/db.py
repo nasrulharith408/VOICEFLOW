@@ -17,8 +17,9 @@ DB_PATH = os.path.join(_app_data_dir(), "voiceflow.db")
 def _sqlite_query(query):
     query = re.sub(
         r"TIMESTAMPDIFF\s*\(\s*SECOND\s*,\s*([^,]+),\s*([^)]+)\)",
-        lambda match: "CAST((strftime('%s', %s) - strftime('%s', %s)) AS INTEGER)" %
-        (match.group(2).strip(), match.group(1).strip()),
+        lambda match:
+        f"CAST((strftime('%s', {match.group(2).strip()}) - "
+        f"strftime('%s', {match.group(1).strip()})) AS INTEGER)",
         query,
         flags=re.I,
     )
@@ -46,7 +47,8 @@ def initialize_database():
             department_routed VARCHAR(50),
             resolved BOOLEAN DEFAULT 0,
             start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            end_time TIMESTAMP
+            end_time TIMESTAMP,
+            fallback_count INTEGER DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS call_transcripts (
             transcript_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,7 +71,19 @@ def initialize_database():
             response_message TEXT,
             active BOOLEAN DEFAULT 1
         );
+        CREATE TABLE IF NOT EXISTS callback_requests (
+            callback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id VARCHAR(64),
+            phone_number VARCHAR(30),
+            status VARCHAR(20) DEFAULT 'pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
     """)
+    columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(call_sessions)").fetchall()
+    }
+    if "fallback_count" not in columns:
+        conn.execute("ALTER TABLE call_sessions ADD COLUMN fallback_count INTEGER DEFAULT 0")
     if conn.execute("SELECT COUNT(*) FROM menu_options").fetchone()[0] == 0:
         conn.executemany(
             "INSERT INTO menu_options (department, keywords, response_message, active) "

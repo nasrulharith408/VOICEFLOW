@@ -9,6 +9,7 @@
     <div class="stat"><h3>Avg Rating</h3><p id="avg">0</p></div>
     <div class="stat"><h3>Avg Time (s)</h3><p id="avgtime">0</p></div>
     <div class="stat" style="border-top-color:#e53e3e;"><h3>Unrecognized</h3><p id="fallback">0</p></div>
+    <div class="stat" style="border-top-color:#805ad5;"><h3>Callbacks</h3><p id="callbacks">0</p></div>
 </div>
 
 <h2>Department Routing</h2>
@@ -31,6 +32,7 @@ fetch('/admin/api/stats').then(r => r.json()).then(data => {
     document.getElementById('avg').textContent = data.avg_rating;
     document.getElementById('avgtime').textContent = data.avg_time_sec + 's';
     document.getElementById('fallback').textContent = data.fallback_count;
+    document.getElementById('callbacks').textContent = data.callback_count || 0;
 
     const tbody = document.querySelector('#deptTable tbody');
     tbody.innerHTML = '';
