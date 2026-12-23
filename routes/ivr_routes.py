@@ -1,8 +1,19 @@
 from flask import Blueprint, request, jsonify, session
+import base64
+import json
+import os
+import sys
+
+from vosk import Model, KaldiRecognizer
 from models.db import execute_query
 from services.nlu import match_department
 
 ivr_bp = Blueprint('ivr', __name__, url_prefix='/api')
+
+
+def _model_path():
+    base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.dirname(__file__)))
+    return os.path.join(base, 'models', 'vosk-model-en')
 
 
 def _get_menus():
@@ -81,6 +92,30 @@ def start_call():
         return jsonify({'message': greeting, 'language': lang})
     except Exception as e:
         return jsonify({'error': 'Database error', 'detail': str(e)}), 500
+
+
+@ivr_bp.route('/transcribe', methods=['POST'])
+def transcribe():
+    data = request.get_json(silent=True) or {}
+    encoded = data.get('pcm')
+    sample_rate = int(data.get('sample_rate', 16000))
+
+    if not encoded:
+        return jsonify({'error': 'Missing audio'}), 400
+
+    model_path = _model_path()
+    if not os.path.isdir(model_path):
+        return jsonify({'error': 'Offline speech model is missing'}), 503
+
+    try:
+        pcm = base64.b64decode(encoded)
+        model = Model(model_path)
+        recognizer = KaldiRecognizer(model, sample_rate)
+        recognizer.AcceptWaveform(pcm)
+        result = json.loads(recognizer.FinalResult())
+        return jsonify({'text': (result.get('text') or '').strip()})
+    except Exception as e:
+        return jsonify({'error': 'Speech recognition failed', 'detail': str(e)}), 500
 
 
 @ivr_bp.route('/process_speech', methods=['POST'])

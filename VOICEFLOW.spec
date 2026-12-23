@@ -1,13 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 block_cipher = None
+from PyInstaller.utils.hooks import collect_dynamic_libs, collect_data_files
+
+vosk_binaries = collect_dynamic_libs('vosk')
+vosk_datas = collect_data_files('vosk')
 
 a = Analysis(
     ['voiceflow_desktop.py'],
     pathex=[],
-    binaries=[],
-    datas=[('templates', 'templates'), ('static', 'static')],
-    hiddenimports=['bcrypt', 'clr_loader', 'webview'],
+    binaries=vosk_binaries,
+    datas=[('templates', 'templates'), ('static', 'static'), ('models/vosk-model-en', 'models/vosk-model-en')] + vosk_datas,
+    hiddenimports=['bcrypt', 'clr_loader', 'webview', 'vosk'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

@@ -4,8 +4,8 @@ VoiceFlow is a Windows desktop application for handling bilingual voice and text
 
 ## Thesis-aligned features
 
-- User type selection: citizen, customer, patient, or business
 - English and Bahasa Melayu voice and text support
+- Offline Windows voice capture and transcription
 - Maximum four primary choices: billing, technical support, appointment, or human operator
 - Quick human access available throughout the call
 - Automatic human routing after two failed intent-recognition attempts
