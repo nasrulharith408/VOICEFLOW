@@ -1,44 +1,119 @@
 {% extends "base.html" %}
+{% block main_class %}simulator-main{% endblock %}
 {% block content %}
-<div class="ivr-box">
-    <div class="ivr-header">
+<section class="simulator-shell" aria-label="VoiceFlow call simulator">
+    <aside class="call-sidebar">
         <div>
-            <h1>VoiceFlow</h1>
-            <p class="subtitle" id="subtitle">Smart IVR — Speak naturally, no button maze</p>
+            <p class="eyebrow" id="sidebarEyebrow">CALL STATUS</p>
+            <div class="call-state">
+                <span class="state-dot" id="stateDot"></span>
+                <div>
+                    <strong id="callStatusTitle">Ready to connect</strong>
+                    <span id="callStatusMeta">No active call</span>
+                </div>
+            </div>
         </div>
-        <div class="lang-toggle">
-            <button id="btnEN" class="lang-btn active" onclick="setLanguage('en')">EN</button>
-            <button id="btnBM" class="lang-btn" onclick="setLanguage('ms')">BM</button>
+
+        <div class="call-info">
+            <div>
+                <span id="durationLabel">Duration</span>
+                <strong id="callDuration">00:00</strong>
+            </div>
+            <div>
+                <span id="languageLabel">Language</span>
+                <strong id="callLanguage">English</strong>
+            </div>
         </div>
-    </div>
 
-    <div id="listeningBanner" class="listening-banner" style="display:none;">
-        <span class="pulse-dot"></span>
-        <span id="listeningText">🎧 Listening… please speak now</span>
-    </div>
+        <div class="language-card">
+            <span id="languageTitle">Response language</span>
+            <div class="language-switch">
+                <button id="btnEN" class="active" type="button" onclick="setLanguage('en')">English</button>
+                <button id="btnBM" type="button" onclick="setLanguage('ms')">Bahasa Melayu</button>
+            </div>
+        </div>
 
-    <p id="status">Click <strong>Start Call</strong> to begin</p>
+        <button id="startBtn" class="primary-call-btn" type="button">
+            <span class="phone-icon">☎</span>
+            <span id="startLabel">Start call</span>
+        </button>
+        <button id="endBtn" class="end-call-btn" type="button" disabled>
+            <span id="endLabel">End call</span>
+        </button>
+    </aside>
 
-    <div class="buttons">
-        <button id="startBtn" class="btn-blue" style="width:100%;">📞 Start Call</button>
-        <button id="micBtn" class="btn-green" disabled>🎤 Speak</button>
-        <button id="humanBtn" class="btn-red" disabled>🧑 Human Operator</button>
-        <button id="endBtn" class="btn-red" disabled>❌ End Call</button>
-    </div>
+    <section class="conversation-panel">
+        <header class="conversation-header">
+            <div>
+                <p class="eyebrow" id="conversationEyebrow">VOICEFLOW ASSISTANT</p>
+                <h1 id="conversationTitle">How can we help you today?</h1>
+            </div>
+            <div class="secure-badge"><span></span><b id="secureLabel">Secure session</b></div>
+        </header>
 
-    <div id="chat" class="chat">
-        <p class="placeholder">VoiceFlow will talk here…</p>
-    </div>
+        <div id="chat" class="conversation-stream" aria-live="polite">
+            <div class="welcome-card">
+                <div class="assistant-avatar">V</div>
+                <div>
+                    <strong id="welcomeTitle">Welcome to VoiceFlow</strong>
+                    <p id="welcomeText">Start a call, then speak or choose a service below.</p>
+                </div>
+            </div>
+        </div>
 
-    <div id="quick" class="quick" style="display:none">
-        <p id="quickTitle">💡 Quick options:</p>
-        <div class="chips" id="quickChips"></div>
-    </div>
+        <div id="listeningBanner" class="listening-banner" hidden>
+            <span class="listening-bars"><i></i><i></i><i></i><i></i></span>
+            <span id="listeningText">Listening...</span>
+        </div>
 
-    <div id="textFallback" style="display:none; margin-top:15px;">
-        <input type="text" id="typedInput" placeholder="Or type what you need and press Enter…"
-               style="width:100%; padding:12px; border-radius:8px; border:1px solid #cbd5e0; font-size:16px;">
-    </div>
-</div>
+        <div class="composer">
+            <button id="micBtn" class="mic-button" type="button" disabled aria-label="Speak">
+                <span class="mic-icon">◉</span>
+                <span id="micLabel">Speak</span>
+            </button>
+            <input id="typedInput" type="text" disabled
+                   placeholder="Type what you need..." autocomplete="off">
+            <button id="sendBtn" class="send-button" type="button" disabled aria-label="Send">➤</button>
+        </div>
+        <p id="status" class="system-status">Start a call to begin.</p>
+    </section>
+
+    <aside class="actions-panel">
+        <div class="actions-header">
+            <p class="eyebrow" id="actionsEyebrow">QUICK ACTIONS</p>
+            <span id="choiceCount">3 available</span>
+        </div>
+        <div id="quick" class="quick-grid">
+            <button type="button" class="quick-action" data-text="I want to pay my bill" data-en="Pay a bill" data-ms="Bayar bil">
+                <span class="action-icon billing">RM</span>
+                <span><strong>Pay a bill</strong><small>Billing and payment</small></span>
+                <b>›</b>
+            </button>
+            <button type="button" class="quick-action" data-text="My internet is broken" data-en="Get support" data-ms="Dapatkan bantuan">
+                <span class="action-icon support">⚙</span>
+                <span><strong>Get support</strong><small>Technical assistance</small></span>
+                <b>›</b>
+            </button>
+            <button type="button" class="quick-action" data-text="Book an appointment" data-en="Make appointment" data-ms="Buat tempahan">
+                <span class="action-icon appointment">▣</span>
+                <span><strong>Make appointment</strong><small>Schedule a visit</small></span>
+                <b>›</b>
+            </button>
+        </div>
+
+        <button id="humanBtn" class="human-action" type="button" disabled>
+            <span class="human-avatar">S</span>
+            <span>
+                <small id="humanSmall">LIVE ASSISTANCE</small>
+                <strong id="humanLabel">Speak to an operator</strong>
+            </span>
+            <b>›</b>
+        </button>
+
+        <button id="callbackBtn" class="callback-action" type="button" disabled>
+            <span id="callbackLabel">Request a callback</span>
+        </button>
+    </aside>
+</section>
 <script src="{{ url_for('static', filename='js/ivr.js') }}"></script>
 {% endblock %}

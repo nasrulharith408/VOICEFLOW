@@ -1,46 +1,62 @@
 {% extends "base.html" %}
+{% block main_class %}feedback-main{% endblock %}
 {% block content %}
 <div class="feedback-box">
-    <h1>How was your call?</h1>
-    <div class="stars">
-        <span onclick="rate(1)">⭐</span>
-        <span onclick="rate(2)">⭐</span>
-        <span onclick="rate(3)">⭐</span>
-        <span onclick="rate(4)">⭐</span>
-        <span onclick="rate(5)">⭐</span>
+    <p class="eyebrow">CALL FEEDBACK</p>
+    <h1>How was your experience?</h1>
+    <p>Choose a rating to help improve VoiceFlow.</p>
+    <div class="stars" id="starRating" aria-label="Service rating">
+        <button type="button" data-rating="1" aria-label="1 star">★</button>
+        <button type="button" data-rating="2" aria-label="2 stars">★</button>
+        <button type="button" data-rating="3" aria-label="3 stars">★</button>
+        <button type="button" data-rating="4" aria-label="4 stars">★</button>
+        <button type="button" data-rating="5" aria-label="5 stars">★</button>
     </div>
-    <p id="selected">Click a star to rate</p>
-    <textarea id="comment" placeholder="Any comments? (optional)"></textarea>
-    <button onclick="submitFeedback()" class="btn-blue">Submit</button>
+    <p id="selected">Select a rating</p>
+    <textarea id="comment" placeholder="Tell us what worked or what could be improved (optional)"></textarea>
+    <button class="submit-feedback" type="button" onclick="submitFeedback()">Submit feedback</button>
 </div>
 
 <script>
 let chosenRating = 0;
 
-function rate(n) {
-    chosenRating = n;
-    document.getElementById('selected').textContent = `You rated: ${n} star(s)`;
-    document.querySelectorAll('.stars span').forEach((s, i) => {
-        s.style.opacity = i < n ? '1' : '0.3';
+document.querySelectorAll('.stars button').forEach(button => {
+    button.addEventListener('click', () => {
+        chosenRating = Number(button.dataset.rating);
+        document.getElementById('selected').textContent = `${chosenRating} out of 5 selected`;
+        document.querySelectorAll('.stars button').forEach(star => {
+            star.classList.toggle('active', Number(star.dataset.rating) <= chosenRating);
+        });
     });
-}
+});
 
-function submitFeedback() {
+async function submitFeedback() {
     if (!chosenRating) {
-        alert('Please select a rating');
+        document.getElementById('selected').textContent = 'Please select a rating first.';
         return;
     }
-    fetch('/api/feedback', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            rating: chosenRating,
-            comment: document.getElementById('comment').value
-        })
-    }).then(() => {
-        alert('Thank you for your feedback!');
-        window.location.href = '/ivr';
-    });
+    const submitButton = document.querySelector('.submit-feedback');
+    submitButton.disabled = true;
+    submitButton.textContent = 'Submitting...';
+    try {
+        const response = await fetch('/api/feedback', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                rating: chosenRating,
+                comment: document.getElementById('comment').value
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Feedback could not be submitted.');
+        document.querySelector('.feedback-box').innerHTML =
+            '<p class="eyebrow">FEEDBACK RECEIVED</p><h1>Thank you</h1><p>Your response has been saved.</p>' +
+            '<button class="submit-feedback" type="button" onclick="window.location.href=\'/ivr\'">Return to simulator</button>';
+    } catch (error) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Submit feedback';
+        document.getElementById('selected').textContent = error.message;
+    }
 }
 </script>
 {% endblock %}

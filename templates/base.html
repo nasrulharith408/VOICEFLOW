@@ -1,24 +1,32 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>VoiceFlow</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceFlow IVR Simulator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <nav>
-        <span class="logo">🎙️ VoiceFlow</span>
-        <div>
-            <a href="/ivr">Call</a>
-            <a href="/why-voiceflow">Why VoiceFlow?</a>
+    <nav class="app-nav">
+        <a class="brand" href="/ivr" aria-label="VoiceFlow home">
+            <span class="brand-mark">V</span>
+            <span>
+                <strong>VoiceFlow</strong>
+                <small>IVR Simulator</small>
+            </span>
+        </a>
+        <div class="nav-links">
+            <a href="/ivr" class="nav-link">Simulator</a>
+            <a href="/why-voiceflow" class="nav-link">About</a>
             {% if session.get('user_id') %}
-                <a href="/admin/dashboard">Dashboard</a>
-                <a href="/logout">Logout</a>
+                <a href="/admin/dashboard" class="nav-link">Analytics</a>
+                <a href="/logout" class="nav-link">Logout</a>
             {% else %}
-                <a href="/login">Admin</a>
+                <a href="/login" class="nav-link nav-admin">Admin</a>
             {% endif %}
         </div>
     </nav>
-    <main>
+    <main class="{% block main_class %}{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 </body>

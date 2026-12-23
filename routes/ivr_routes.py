@@ -48,9 +48,7 @@ def _short_route_message(dept, lang):
 def start_call():
     data = request.get_json(silent=True) or {}
     lang = data.get('language', 'en')
-    user_type = data.get('user_type', 'citizen')
-    if user_type not in ('citizen', 'customer', 'patient', 'business'):
-        user_type = 'citizen'
+    user_type = 'general'
     session_id = session.get('call_session_id')
 
     if not session_id:
@@ -73,17 +71,10 @@ def start_call():
                 "WHERE session_id=%s", (user_type, session_id)
             )
 
-        # Personalized greeting based on user type (Thesis Scope iii)
         if lang == 'ms':
-            type_map = {
-                'citizen': 'warganegara',
-                'customer': 'pelanggan',
-                'patient': 'pesakit',
-                'business': 'perniagaan'
-            }
-            greeting = f"Selamat datang ke VoiceFlow. Sebagai {type_map.get(user_type, 'pengguna')}, apa yang boleh saya bantu hari ini?"
+            greeting = "Selamat datang ke VoiceFlow. Apa yang boleh saya bantu hari ini?"
         else:
-            greeting = f"Welcome to VoiceFlow. As a {user_type}, how can I help you today?"
+            greeting = "Welcome to VoiceFlow. How can I help you today?"
 
         execute_query(
             "INSERT INTO call_transcripts (session_id, speaker, message) "

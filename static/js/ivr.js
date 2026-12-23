@@ -1,401 +1,429 @@
 let isCallActive = false;
-let recognition = null;
 let currentLang = 'en';
-let humanVoice = null;
+let callSeconds = 0;
+let callTimer = null;
+let captureStream = null;
+let captureContext = null;
+let captureProcessor = null;
+let captureSource = null;
+let pcmChunks = [];
+let captureTimer = null;
+let recording = false;
+let lastFallbackCount = 0;
 
-const statusEl = document.getElementById('status');
 const startBtn = document.getElementById('startBtn');
-const micBtn = document.getElementById('micBtn');
 const endBtn = document.getElementById('endBtn');
+const micBtn = document.getElementById('micBtn');
+const sendBtn = document.getElementById('sendBtn');
 const humanBtn = document.getElementById('humanBtn');
-const chat = document.getElementById('chat');
-const quick = document.getElementById('quick');
-const quickChips = document.getElementById('quickChips');
-const quickTitle = document.getElementById('quickTitle');
-const textFallback = document.getElementById('textFallback');
+const callbackBtn = document.getElementById('callbackBtn');
 const typedInput = document.getElementById('typedInput');
-const subtitle = document.getElementById('subtitle');
-const btnEN = document.getElementById('btnEN');
-const btnBM = document.getElementById('btnBM');
+const chat = document.getElementById('chat');
+const statusEl = document.getElementById('status');
 const listeningBanner = document.getElementById('listeningBanner');
 const listeningText = document.getElementById('listeningText');
+const callDuration = document.getElementById('callDuration');
+const callStatusTitle = document.getElementById('callStatusTitle');
+const callStatusMeta = document.getElementById('callStatusMeta');
+const stateDot = document.getElementById('stateDot');
+const callLanguage = document.getElementById('callLanguage');
+const quickActions = document.querySelectorAll('.quick-action');
 
-function loadHumanVoice() {
-    if (!('speechSynthesis' in window)) return;
-    const voices = speechSynthesis.getVoices();
-    if (!voices.length) return;
-
-    const targetLang = currentLang === 'ms' ? 'ms' : 'en';
-    const prioritized = voices.filter(v => v.lang.toLowerCase().startsWith(targetLang));
-    humanVoice =
-        prioritized.find(v => /natural|neural|google|online/i.test(v.name)) ||
-        prioritized.find(v => /female|male|samantha|david|aisyah|farid/i.test(v.name)) ||
-        prioritized[0] ||
-        voices[0];
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[character]));
 }
-if ('speechSynthesis' in window) {
-    speechSynthesis.onvoiceschanged = loadHumanVoice;
-    loadHumanVoice();
+
+function addMessage(speaker, text) {
+    const placeholder = chat.querySelector('.welcome-card');
+    if (placeholder) placeholder.remove();
+    const row = document.createElement('div');
+    row.className = `message-row ${speaker}`;
+    const label = speaker === 'user'
+        ? (currentLang === 'ms' ? 'Anda' : 'You')
+        : speaker === 'operator'
+            ? (currentLang === 'ms' ? 'Petugas' : 'Operator')
+            : 'VoiceFlow';
+
+    const avatar = speaker === 'assistant'
+        ? '<div class="assistant-avatar">V</div>'
+        : speaker === 'operator'
+            ? '<div class="operator-avatar">S</div>'
+            : '';
+    row.innerHTML = `${avatar}<div><div class="bubble">${escapeHtml(text)}</div><div class="message-meta">${label}</div></div>`;
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping(show, speaker = 'assistant') {
+    document.getElementById('typingIndicator')?.remove();
+    if (!show) return;
+    const row = document.createElement('div');
+    row.id = 'typingIndicator';
+    row.className = `message-row ${speaker}`;
+    row.innerHTML = `<div class="assistant-avatar">${speaker === 'operator' ? 'S' : 'V'}</div><div class="typing-row"><i></i><i></i><i></i></div>`;
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+    return new Promise(resolve => {
+        if (!('speechSynthesis' in window)) return resolve();
+        speechSynthesis.cancel();
+        const voices = speechSynthesis.getVoices();
+        const languagePrefix = currentLang === 'ms' ? 'ms' : 'en';
+        const voice = voices.find(item => item.lang.toLowerCase().startsWith(languagePrefix));
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (voice) utterance.voice = voice;
+        utterance.lang = currentLang === 'ms' ? 'ms-MY' : 'en-US';
+        utterance.rate = 0.92;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+        utterance.onend = resolve;
+        utterance.onerror = resolve;
+        speechSynthesis.speak(utterance);
+    });
+}
+
+function setCallStatus(title, meta, active) {
+    callStatusTitle.textContent = title;
+    callStatusMeta.textContent = meta;
+    stateDot.classList.toggle('active', Boolean(active));
+}
+
+function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const remainder = (seconds % 60).toString().padStart(2, '0');
+    return `${minutes}:${remainder}`;
 }
 
 function setLanguage(lang) {
     currentLang = lang;
-    if (btnEN) btnEN.classList.toggle('active', lang === 'en');
-    if (btnBM) btnBM.classList.toggle('active', lang === 'ms');
+    document.getElementById('btnEN').classList.toggle('active', lang === 'en');
+    document.getElementById('btnBM').classList.toggle('active', lang === 'ms');
+    callLanguage.textContent = lang === 'ms' ? 'Bahasa Melayu' : 'English';
+    document.documentElement.lang = lang === 'ms' ? 'ms' : 'en';
 
-    if (subtitle) {
-        subtitle.textContent = lang === 'ms'
-            ? 'Perkhidmatan Suara Pintar — Bercakap terus tanpa menu rumit'
-            : 'Smart Voice Service — Speak naturally, no complex menus';
-    }
-    if (statusEl && !isCallActive) {
-        statusEl.innerHTML = lang === 'ms'
-            ? 'Klik <strong>Mulakan Panggilan</strong> untuk mula'
-            : 'Click <strong>Start Call</strong> to begin';
-    }
-    if (startBtn && startBtn.style.display !== 'none') {
-        startBtn.textContent = lang === 'ms' ? '📞 Mulakan Panggilan' : '📞 Start Call';
-    }
-    if (micBtn) micBtn.textContent = lang === 'ms' ? '🎤 Bercakap' : '🎤 Speak';
-    if (endBtn) endBtn.textContent = lang === 'ms' ? '❌ Tamat Panggilan' : '❌ End Call';
-    if (humanBtn) humanBtn.textContent = lang === 'ms'
-        ? '🧑 Petugas Manusia'
-        : '🧑 Human Operator';
+    const labels = {
+        en: {
+            sidebarEyebrow: 'CALL STATUS', durationLabel: 'Duration', languageLabel: 'Language',
+            languageTitle: 'Response language', startLabel: 'Start call', endLabel: 'End call',
+            conversationEyebrow: 'VOICEFLOW ASSISTANT', conversationTitle: 'How can we help you today?',
+            secureLabel: 'Secure session', welcomeTitle: 'Welcome to VoiceFlow',
+            welcomeText: 'Start a call, then speak or choose a service below.',
+            micLabel: 'Speak', actionsEyebrow: 'QUICK ACTIONS', choiceCount: '3 available',
+            humanSmall: 'LIVE ASSISTANCE', humanLabel: 'Speak to an operator',
+            callbackLabel: 'Request a callback', placeholder: 'Type what you need...',
+            status: isCallActive ? 'Ready. Speak, type, or choose an option.' : 'Start a call to begin.'
+        },
+        ms: {
+            sidebarEyebrow: 'STATUS PANGGILAN', durationLabel: 'Tempoh', languageLabel: 'Bahasa',
+            languageTitle: 'Bahasa jawapan', startLabel: 'Mulakan panggilan', endLabel: 'Tamat panggilan',
+            conversationEyebrow: 'PENOLONG VOICEFLOW', conversationTitle: 'Apa yang boleh kami bantu?',
+            secureLabel: 'Sesi selamat', welcomeTitle: 'Selamat datang ke VoiceFlow',
+            welcomeText: 'Mulakan panggilan, kemudian bercakap atau pilih perkhidmatan.',
+            micLabel: 'Bercakap', actionsEyebrow: 'TINDAKAN PANTAS', choiceCount: '3 tersedia',
+            humanSmall: 'BANTUAN LANGSUNG', humanLabel: 'Bercakap dengan petugas',
+            callbackLabel: 'Minta panggilan balik', placeholder: 'Taip keperluan anda...',
+            status: isCallActive ? 'Sedia. Bercakap, taip atau pilih pilihan.' : 'Mulakan panggilan untuk bermula.'
+        }
+    };
+    const text = labels[lang];
+    Object.entries(text).forEach(([id, value]) => {
+        const element = document.getElementById(id);
+        if (element && id !== 'status') element.textContent = value;
+    });
+    if (!isCallActive) statusEl.textContent = text.status;
+    typedInput.placeholder = text.placeholder;
 
-    if (typedInput) {
-        typedInput.placeholder = lang === 'ms'
-            ? 'Taip keperluan anda dan tekan Enter…'
-            : 'Type what you need and press Enter…';
-    }
-    if (quickTitle) {
-        quickTitle.textContent = lang === 'ms' ? '💡 Pilihan pantas:' : '💡 Quick options:';
-    }
-    if (quickChips) {
-        const chips = lang === 'ms' ? [
-            ['Saya nak bayar bil', '💳 Bayar bil'],
-            ['Internet saya rosak', '🔧 Internet rosak'],
-            ['Buat tempahan janji temu', '📅 Tempahan'],
-            ['Cakap dengan manusia', '🧑‍💼 Petugas manusia']
-        ] : [
-            ['I want to pay my bill', '💳 Pay my bill'],
-            ['My internet is broken', '🔧 Internet broken'],
-            ['Book an appointment', '📅 Book appointment'],
-            ['Talk to a human', '🧑‍💼 Human operator']
-        ];
-        quickChips.innerHTML = chips.map(
-            ([text, label]) => `<button onclick="quickSpeak('${text}')">${label}</button>`
-        ).join('');
-    }
-    if (recognition) {
-        recognition.lang = lang === 'ms' ? 'ms-MY' : 'en-US';
-    }
-    loadHumanVoice();
-}
-
-function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;',
-        '"': '&quot;', "'": '&#39;'
-    }[c]));
-}
-
-function addMessage(speaker, text) {
-    if (chat.querySelector('.placeholder')) chat.innerHTML = '';
-    const div = document.createElement('div');
-    div.className = 'msg ' + speaker;
-    const label = speaker === 'user'
-        ? (currentLang === 'ms' ? '👤 Pelanggan' : '👤 Caller')
-        : '🎧 VoiceFlow';
-    div.innerHTML = `<strong>${label}:</strong> ${escapeHtml(text)}`;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-}
-
-function showLoadingBubble() {
-    if (chat.querySelector('.placeholder')) chat.innerHTML = '';
-    const div = document.createElement('div');
-    div.className = 'loading-msg';
-    div.id = 'loadingBubble';
-    div.innerHTML = `
-        <span>${currentLang === 'ms' ? 'Memproses permintaan' : 'Processing request'}</span>
-        <span class="typing-dots"><span></span><span></span><span></span></span>
-    `;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-}
-
-function removeLoadingBubble() {
-    const el = document.getElementById('loadingBubble');
-    if (el) el.remove();
-}
-
-function speak(text) {
-    return new Promise((resolve) => {
-        addMessage('system', text);
-        if (!('speechSynthesis' in window)) return resolve();
-        speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        if (humanVoice) utter.voice = humanVoice;
-        utter.lang = currentLang === 'ms' ? 'ms-MY' : 'en-US';
-        utter.rate = 0.94;
-        utter.pitch = 1.02;
-        utter.volume = 1.0;
-        utter.onend = resolve;
-        utter.onerror = resolve;
-        speechSynthesis.speak(utter);
+    quickActions.forEach(action => {
+        const strong = action.querySelector('strong');
+        const small = action.querySelector('small');
+        strong.textContent = lang === 'ms' ? action.dataset.ms : action.dataset.en;
+        const smallText = action.dataset.en;
+        if (smallText === 'Pay a bill') small.textContent = lang === 'ms' ? 'Bil dan pembayaran' : 'Billing and payment';
+        if (smallText === 'Get support') small.textContent = lang === 'ms' ? 'Bantuan teknikal' : 'Technical assistance';
+        if (smallText === 'Make appointment') small.textContent = lang === 'ms' ? 'Jadualkan lawatan' : 'Schedule a visit';
     });
 }
 
-function showListening(show) {
-    if (!listeningBanner) return;
-    listeningBanner.style.display = show ? 'flex' : 'none';
-    if (listeningText) {
-        listeningText.textContent = currentLang === 'ms'
-            ? '🎧 Mendengar… sila bercakap sekarang'
-            : '🎧 Listening… please speak now';
-    }
-    if (micBtn) micBtn.classList.toggle('listening', show);
-}
-
-async function sendToBackend(text) {
-    addMessage('user', text);
-    showListening(false);
-    micBtn.disabled = true;
-    showLoadingBubble();
+async function startCall() {
+    if (isCallActive) return;
+    isCallActive = true;
+    callSeconds = 0;
+    lastFallbackCount = 0;
+    startBtn.disabled = true;
+    endBtn.disabled = false;
+    micBtn.disabled = false;
+    sendBtn.disabled = false;
+    typedInput.disabled = false;
+    humanBtn.disabled = false;
+    callbackBtn.disabled = false;
+    setCallStatus(
+        currentLang === 'ms' ? 'Panggilan aktif' : 'Call active',
+        currentLang === 'ms' ? 'VoiceFlow menyambung' : 'Connected to VoiceFlow',
+        true
+    );
+    callTimer = setInterval(() => {
+        callSeconds += 1;
+        callDuration.textContent = formatTime(callSeconds);
+    }, 1000);
+    statusEl.textContent = currentLang === 'ms' ? 'Menyambung...' : 'Connecting...';
+    showTyping(true);
 
     try {
-        const res = await fetch('/api/process_speech', {
+        const response = await fetch('/api/start_call', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ text, language: currentLang })
+            body: JSON.stringify({language: currentLang})
         });
-        if (!res.ok) throw new Error('Bad response');
-        const data = await res.json();
-        removeLoadingBubble();
+        const data = await response.json();
+        showTyping(false);
+        if (!response.ok) throw new Error(data.error || 'Unable to start call');
+        addMessage('assistant', data.message);
+        await speak(data.message);
+        statusEl.textContent = currentLang === 'ms'
+            ? 'Sedia. Bercakap, taip atau pilih pilihan.'
+            : 'Ready. Speak, type, or choose an option.';
+    } catch (error) {
+        showTyping(false);
+        addMessage('assistant', currentLang === 'ms'
+            ? 'Maaf, sambungan tidak dapat dimulakan. Sila cuba lagi.'
+            : 'Sorry, the call could not be started. Please try again.');
+        statusEl.textContent = error.message;
+    }
+}
 
+async function sendText(text) {
+    const cleanText = text.trim();
+    if (!cleanText || !isCallActive) return;
+    typedInput.value = '';
+    micBtn.disabled = true;
+    sendBtn.disabled = true;
+    addMessage('user', cleanText);
+    showTyping(true);
+    statusEl.textContent = currentLang === 'ms' ? 'Memproses permintaan...' : 'Processing request...';
+
+    try {
+        const response = await fetch('/api/process_speech', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({text: cleanText, language: currentLang})
+        });
+        const data = await response.json();
+        showTyping(false);
+        if (!response.ok) throw new Error(data.detail || data.error || 'Request failed');
+        addMessage('assistant', data.message);
         await speak(data.message);
 
         if (data.matched && data.redirect_url) {
-            statusEl.textContent = currentLang === 'ms'
-                ? '✅ Membuka halaman jabatan…'
-                : '✅ Opening department portal…';
-            setTimeout(() => {
-                window.location.href = data.redirect_url;
-            }, 1100);
+            statusEl.textContent = currentLang === 'ms' ? 'Pemindahan berjaya.' : 'Transfer confirmed.';
+            setTimeout(() => window.location.href = data.redirect_url, 900);
         } else {
+            lastFallbackCount += 1;
             statusEl.textContent = currentLang === 'ms'
-                ? '🎤 Sila cuba lagi — klik Bercakap atau pilih pantas.'
-                : '🎤 Please try again — click Speak or choose a quick option.';
+                ? 'Sila cuba lagi atau pilih pilihan yang tersedia.'
+                : 'Please try again or choose an available option.';
             micBtn.disabled = false;
+            sendBtn.disabled = false;
         }
-    } catch (err) {
-        removeLoadingBubble();
-        statusEl.textContent = currentLang === 'ms'
-            ? '⚠️ Ralat sambungan. Sila cuba lagi.'
-            : '⚠️ Connection error. Please try again.';
+    } catch (error) {
+        showTyping(false);
+        addMessage('assistant', currentLang === 'ms'
+            ? 'Sambungan bermasalah. Sila cuba lagi.'
+            : 'The connection encountered a problem. Please try again.');
+        statusEl.textContent = error.message;
         micBtn.disabled = false;
+        sendBtn.disabled = false;
     }
 }
 
-function quickSpeak(text) {
+async function endCall() {
     if (!isCallActive) return;
-    sendToBackend(text);
+    isCallActive = false;
+    stopCapture(true);
+    clearInterval(callTimer);
+    startBtn.disabled = false;
+    endBtn.disabled = true;
+    micBtn.disabled = true;
+    sendBtn.disabled = true;
+    typedInput.disabled = true;
+    humanBtn.disabled = true;
+    callbackBtn.disabled = true;
+    setCallStatus(
+        currentLang === 'ms' ? 'Panggilan tamat' : 'Call ended',
+        `${formatTime(callSeconds)} ${currentLang === 'ms' ? 'tempoh' : 'duration'}`,
+        false
+    );
+    statusEl.textContent = currentLang === 'ms'
+        ? 'Memohon maklum balas...'
+        : 'Opening feedback...';
+    try { await fetch('/api/end_call', {method:'POST'}); } catch (_) {}
+    setTimeout(() => window.location.href = '/feedback', 600);
 }
 
-if (typedInput) {
-    typedInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && typedInput.value.trim()) {
-            sendToBackend(typedInput.value.trim());
-            typedInput.value = '';
-        }
-    });
-}
-
-startBtn.addEventListener('click', async () => {
-    isCallActive = true;
-    startBtn.style.display = 'none';
-    micBtn.disabled = false;
-    humanBtn.disabled = false;
-    endBtn.disabled = false;
-    quick.style.display = 'block';
-    if (textFallback) textFallback.style.display = 'block';
-    statusEl.textContent = currentLang === 'ms' ? '📡 Menyambung…' : '📡 Connecting…';
-    showLoadingBubble();
-
-    try {
-        const res = await fetch('/api/start_call', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ language: currentLang })
-        });
-        const data = await res.json();
-        removeLoadingBubble();
-        await speak(data.message);
-        statusEl.textContent = currentLang === 'ms'
-            ? '✅ Sedia — klik Bercakap atau pilih pilihan pantas.'
-            : '✅ Ready — click Speak or use a quick option.';
-    } catch (err) {
-        removeLoadingBubble();
-        statusEl.textContent = currentLang === 'ms'
-            ? '❌ Gagal menyambung ke pelayan.'
-            : '❌ Failed to connect to server.';
-    }
-});
-
-let audioContext = null;
-let audioSource = null;
-let audioProcessor = null;
-let audioStream = null;
-let pcmChunks = [];
-let stopCaptureTimer = null;
-
-function floatSamplesToPcm16(floatSamples) {
+function floatTo16Bit(floatSamples) {
     const buffer = new ArrayBuffer(floatSamples.length * 2);
     const view = new DataView(buffer);
-    for (let i = 0; i < floatSamples.length; i++) {
-        const value = Math.max(-1, Math.min(1, floatSamples[i]));
-        view.setInt16(i * 2, value < 0 ? value * 0x8000 : value * 0x7fff, true);
+    for (let index = 0; index < floatSamples.length; index += 1) {
+        const value = Math.max(-1, Math.min(1, floatSamples[index]));
+        view.setInt16(index * 2, value < 0 ? value * 0x8000 : value * 0x7fff, true);
     }
     return new Uint8Array(buffer);
 }
 
-function pcmToBase64(bytes) {
+function bytesToBase64(bytes) {
     let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
     }
     return btoa(binary);
 }
 
-async function stopOfflineCapture() {
-    if (audioProcessor) audioProcessor.disconnect();
-    if (audioSource) audioSource.disconnect();
-    if (audioStream) audioStream.getTracks().forEach(track => track.stop());
-    if (audioContext) await audioContext.close();
-    audioProcessor = null;
-    audioSource = null;
-    audioStream = null;
-    audioContext = null;
-    if (stopCaptureTimer) clearTimeout(stopCaptureTimer);
-    stopCaptureTimer = null;
+async function stopCapture(sendAudio = true) {
+    if (!recording && !captureStream) return;
+    recording = false;
+    micBtn.classList.remove('listening');
+    micBtn.dataset.recording = 'false';
+    listeningBanner.hidden = true;
+    clearTimeout(captureTimer);
+    captureProcessor?.disconnect();
+    captureSource?.disconnect();
+    captureStream?.getTracks().forEach(track => track.stop());
+    if (captureContext) await captureContext.close();
+    captureProcessor = null;
+    captureSource = null;
+    captureStream = null;
+    captureContext = null;
 
-    const totalLength = pcmChunks.reduce((sum, chunk) => sum + chunk.length, 0);
-    const pcm = new Uint8Array(totalLength);
+    const length = pcmChunks.reduce((total, chunk) => total + chunk.length, 0);
+    const pcm = new Uint8Array(length);
     let offset = 0;
     pcmChunks.forEach(chunk => {
         pcm.set(chunk, offset);
         offset += chunk.length;
     });
     pcmChunks = [];
-    showListening(false);
+    if (!sendAudio) return;
     micBtn.disabled = true;
-
-    if (!pcm.length) {
+    if (!length) {
         statusEl.textContent = currentLang === 'ms'
-            ? 'Tiada suara dikesan. Sila cuba lagi atau taip.'
-            : 'No speech detected. Please try again or type.';
+            ? 'Tiada suara dikesan. Sila taip atau cuba lagi.'
+            : 'No speech detected. Please type or try again.';
         micBtn.disabled = false;
         return;
     }
-
-    showLoadingBubble();
+    showTyping(true);
     try {
-        const res = await fetch('/api/transcribe', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ pcm: pcmToBase64(pcm), sample_rate: 16000 })
+        const response = await fetch('/api/transcribe', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({pcm:bytesToBase64(pcm), sample_rate:16000})
         });
-        const data = await res.json();
-        removeLoadingBubble();
+        const data = await response.json();
+        showTyping(false);
         micBtn.disabled = false;
-        if (data.text) {
-            sendToBackend(data.text);
-        } else {
-            statusEl.textContent = currentLang === 'ms'
-                ? 'Suara tidak jelas. Sila cuba lagi atau taip.'
-                : 'Speech was not clear. Please try again or type.';
-        }
-    } catch (error) {
-        removeLoadingBubble();
+        if (data.text) sendText(data.text);
+        else statusEl.textContent = currentLang === 'ms'
+            ? 'Suara tidak jelas. Sila cuba lagi atau taip.'
+            : 'Speech was not clear. Please try again or type.';
+    } catch (_) {
+        showTyping(false);
         micBtn.disabled = false;
         statusEl.textContent = currentLang === 'ms'
-            ? 'Pengecaman suara tidak tersedia. Sila taip permintaan.'
-            : 'Voice recognition is unavailable. Please type your request.';
+            ? 'Pengecaman suara gagal. Sila taip permintaan.'
+            : 'Voice recognition failed. Please type your request.';
     }
 }
 
-async function startOfflineCapture() {
-    if (!isCallActive) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+async function startCapture() {
+    if (!isCallActive || recording) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
         statusEl.textContent = currentLang === 'ms'
             ? 'Mikrofon tidak disokong. Sila taip permintaan.'
             : 'Microphone is not supported. Please type your request.';
         return;
     }
     try {
-        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        audioSource = audioContext.createMediaStreamSource(audioStream);
-        audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+        captureStream = await navigator.mediaDevices.getUserMedia({audio:true});
+        captureContext = new (window.AudioContext || window.webkitAudioContext)();
+        captureSource = captureContext.createMediaStreamSource(captureStream);
+        captureProcessor = captureContext.createScriptProcessor(4096, 1, 1);
         pcmChunks = [];
-        audioProcessor.onaudioprocess = (event) => {
+        captureProcessor.onaudioprocess = event => {
             const input = event.inputBuffer.getChannelData(0);
-                const ratio = audioContext.sampleRate / 16000;
-                const resampledLength = Math.floor(input.length / ratio);
-                const resampled = new Float32Array(resampledLength);
-                for (let i = 0; i < resampledLength; i++) {
-                    resampled[i] = input[Math.floor(i * ratio)];
-                }
-                pcmChunks.push(floatSamplesToPcm16(resampled));
+            const ratio = captureContext.sampleRate / 16000;
+            const length = Math.floor(input.length / ratio);
+            const resampled = new Float32Array(length);
+            for (let index = 0; index < length; index += 1) {
+                resampled[index] = input[Math.floor(index * ratio)];
+            }
+            pcmChunks.push(floatTo16Bit(resampled));
         };
-        audioSource.connect(audioProcessor);
-        audioProcessor.connect(audioContext.destination);
-        showListening(true);
-        statusEl.textContent = currentLang === 'ms'
-            ? '🎧 Mendengar… bercakap, kemudian klik Mic untuk tamat'
-            : '🎧 Listening… speak, then click Mic to stop';
-        micBtn.textContent = currentLang === 'ms'
-            ? '⏹ Tamat rakaman'
-            : '⏹ Stop recording';
+        captureSource.connect(captureProcessor);
+        captureProcessor.connect(captureContext.destination);
+        recording = true;
+        micBtn.classList.add('listening');
         micBtn.dataset.recording = 'true';
-        stopCaptureTimer = setTimeout(stopOfflineCapture, 8000);
-    } catch (error) {
-        showListening(false);
+        listeningBanner.hidden = false;
+        listeningText.textContent = currentLang === 'ms'
+            ? 'Listening... bercakap sekarang'
+            : 'Listening... please speak now';
         statusEl.textContent = currentLang === 'ms'
-            ? 'Mikrofon tidak dibenarkan. Benarkan akses atau taip permintaan.'
-            : 'Microphone permission denied. Allow access or type your request.';
+            ? 'Bercakap sekarang, kemudian klik Mic untuk tamat.'
+            : 'Speak now, then click Mic to finish.';
+        captureTimer = setTimeout(() => stopCapture(true), 8000);
+    } catch (_) {
+        statusEl.textContent = currentLang === 'ms'
+            ? 'Akses mikrofon ditolak. Benarkan mikrofon atau taip permintaan.'
+            : 'Microphone access was denied. Allow access or type your request.';
     }
 }
 
-micBtn.addEventListener('click', () => {
+function requestHumanOperator() {
     if (!isCallActive) return;
-    if (micBtn.dataset.recording === 'true') {
-        micBtn.dataset.recording = 'false';
-        micBtn.textContent = currentLang === 'ms' ? '🎤 Bercakap' : '🎤 Speak';
-        stopOfflineCapture();
-    } else {
-        startOfflineCapture();
-    }
-});
-
-async function endCall() {
-    isCallActive = false;
-    showListening(false);
-    removeLoadingBubble();
-    micBtn.disabled = true;
-    humanBtn.disabled = true;
-    endBtn.disabled = true;
-    statusEl.textContent = currentLang === 'ms'
-        ? '📴 Panggilan tamat — ke halaman maklum balas…'
-        : '📴 Call ended — redirecting to feedback…';
-    try { await fetch('/api/end_call', { method: 'POST' }); } catch (e) {}
-    setTimeout(() => window.location.href = '/feedback', 900);
+    sendText(currentLang === 'ms' ? 'Saya nak bercakap dengan petugas manusia' : 'Talk to a human operator');
 }
 
+async function requestCallback() {
+    if (!isCallActive) return;
+    const promptText = currentLang === 'ms'
+        ? 'Masukkan nombor telefon untuk panggilan balik'
+        : 'Enter your phone number for a callback';
+    const phone = window.prompt(promptText);
+    if (!phone?.trim()) return;
+    callbackBtn.disabled = true;
+    try {
+        const response = await fetch('/api/callback', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({phone_number:phone.trim()})
+        });
+        const data = await response.json();
+        addMessage('assistant', data.message || data.error);
+        statusEl.textContent = data.success
+            ? (currentLang === 'ms' ? 'Panggilan balik berjaya didaftarkan.' : 'Callback registered successfully.')
+            : (data.error || 'Callback request failed.');
+    } catch (_) {
+        statusEl.textContent = currentLang === 'ms'
+            ? 'Panggilan balik tidak dapat didaftarkan.'
+            : 'Callback could not be registered.';
+    } finally {
+        callbackBtn.disabled = false;
+    }
+}
+
+startBtn.addEventListener('click', startCall);
 endBtn.addEventListener('click', endCall);
-humanBtn.addEventListener('click', () => {
-    if (!isCallActive) return;
-    sendToBackend(currentLang === 'ms' ? 'Saya nak cakap dengan manusia' : 'Talk to a human operator');
+humanBtn.addEventListener('click', requestHumanOperator);
+callbackBtn.addEventListener('click', requestCallback);
+sendBtn.addEventListener('click', () => sendText(typedInput.value));
+typedInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') sendText(typedInput.value);
+});
+micBtn.addEventListener('click', () => recording ? stopCapture(true) : startCapture());
+quickActions.forEach(action => {
+    action.addEventListener('click', () => sendText(action.dataset.text));
 });
 setLanguage('en');

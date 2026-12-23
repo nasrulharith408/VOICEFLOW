@@ -1,242 +1,196 @@
 {% extends "base.html" %}
+{% block main_class %}portal-main{% endblock %}
 {% block content %}
-<div class="ivr-box">
-    <div class="ivr-header">
-        <div>
-            <h1 id="portalTitle">Customer Self-Service Portal</h1>
-            <p class="subtitle" id="portalSubtitle">Loading account details…</p>
+<section class="service-portal">
+    <header class="portal-header">
+        <button class="portal-back" type="button" onclick="window.location.href='/ivr'">← <span id="backLabel">Back to call</span></button>
+        <div class="portal-language">
+            <button id="btnEN" class="active" type="button" onclick="setLang('en')">EN</button>
+            <button id="btnBM" type="button" onclick="setLang('ms')">BM</button>
         </div>
-        <div class="lang-toggle">
-            <button id="btnEN" class="lang-btn active" onclick="setLang('en')">EN</button>
-            <button id="btnBM" class="lang-btn" onclick="setLang('ms')">BM</button>
-        </div>
-    </div>
+    </header>
 
-    <div id="portalBody" style="margin-top:20px;"></div>
+    <div class="portal-grid">
+        <aside class="service-summary">
+            <div id="serviceIcon" class="service-icon">RM</div>
+            <p class="eyebrow" id="serviceEyebrow">VOICEFLOW SERVICE</p>
+            <h1 id="portalTitle">Billing &amp; Payment</h1>
+            <p id="portalSubtitle">Your service details are ready.</p>
+            <div id="serviceFields" class="service-fields"></div>
+        </aside>
 
-    <div class="buttons" style="margin-top:20px;">
-        <button id="backBtn" class="btn-blue" onclick="window.location.href='/ivr'">⬅ Back to IVR</button>
-        <button id="rateBtn" class="btn-green" onclick="window.location.href='/feedback'">⭐ Rate Service</button>
+        <main class="operator-workspace">
+            <div id="operatorView" class="operator-view">
+                <header class="operator-header">
+                    <div class="operator-person">
+                        <span class="operator-person-avatar">S</span>
+                        <div>
+                            <strong id="operatorName">Siti Nurhaliza</strong>
+                            <small id="operatorStatus"><i></i> Available now</small>
+                        </div>
+                    </div>
+                    <span id="queueBadge" class="queue-badge">Queue 01</span>
+                </header>
+                <div id="operatorChat" class="operator-chat"></div>
+                <div class="operator-composer">
+                    <input id="operatorInput" type="text" placeholder="Reply to the operator..." autocomplete="off">
+                    <button id="operatorSend" type="button">Send</button>
+                </div>
+                <div class="operator-actions">
+                    <button id="callbackAction" type="button">Request callback</button>
+                    <button id="feedbackAction" type="button" onclick="window.location.href='/feedback'">End &amp; rate</button>
+                </div>
+            </div>
+
+            <div id="regularView" class="regular-view" hidden>
+                <div class="regular-card">
+                    <span class="regular-check">✓</span>
+                    <h2 id="actionTitle">Service ready</h2>
+                    <p id="actionText">Review your details and continue.</p>
+                    <button id="mainAction" type="button">Continue</button>
+                </div>
+                <div class="regular-actions">
+                    <button type="button" onclick="window.location.href='/ivr'">Ask VoiceFlow again</button>
+                    <button type="button" onclick="window.location.href='/feedback'">Rate this experience</button>
+                </div>
+            </div>
+        </main>
     </div>
-</div>
+</section>
 
 <script>
-const deptFromUrl = decodeURIComponent(window.location.pathname.split('/department/')[1] || 'Billing');
-const urlParams = new URLSearchParams(window.location.search);
-let currentLang = urlParams.get('lang') === 'ms' ? 'ms' : 'en';
+const deptName = decodeURIComponent(window.location.pathname.split('/department/')[1] || 'Billing');
+const params = new URLSearchParams(window.location.search);
+let lang = params.get('lang') === 'ms' ? 'ms' : 'en';
 
-const portalTitle = document.getElementById('portalTitle');
-const portalSubtitle = document.getElementById('portalSubtitle');
-const portalBody = document.getElementById('portalBody');
-const btnEN = document.getElementById('btnEN');
-const btnBM = document.getElementById('btnBM');
-const backBtn = document.getElementById('backBtn');
-const rateBtn = document.getElementById('rateBtn');
-
-const DEPT_DATA = {
+const DATA = {
     Billing: {
-        en: {
-            title: 'Billing & Payment Portal',
-            subtitle: 'Account summary retrieved via VoiceFlow.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Account Number', 'VF-8841-2290'],
-                ['Current Plan', 'Family Fiber 500Mbps'],
-                ['Outstanding Balance', 'RM 148.50'],
-                ['Due Date', '30 December 2026'],
-                ['Payment Status', 'Unpaid']
-            ],
-            action: 'Pay RM 148.50 Now'
-        },
-        ms: {
-            title: 'Portal Bil & Pembayaran',
-            subtitle: 'Ringkasan akaun diperoleh melalui VoiceFlow.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Nombor Akaun', 'VF-8841-2290'],
-                ['Pelan Semasa', 'Family Fiber 500Mbps'],
-                ['Baki Tertunggak', 'RM 148.50'],
-                ['Tarikh Luput', '30 Disember 2026'],
-                ['Status Pembayaran', 'Belum Dibayar']
-            ],
-            action: 'Bayar RM 148.50 Sekarang'
-        }
+        icon: 'RM',
+        en: { title:'Billing & Payment', subtitle:'Review your account and resolve payment questions.',
+            fields:[['Account','VF-8841-2290'],['Outstanding','RM 148.50'],['Due date','30 December 2026'],['Status','Payment required']],
+            action:'Pay RM 148.50', actionTitle:'Payment ready', actionText:'A secure demo payment can be confirmed.' },
+        ms: { title:'Bil & Pembayaran', subtitle:'Semak akaun dan selesaikan soalan pembayaran.',
+            fields:[['Akaun','VF-8841-2290'],['Baki','RM 148.50'],['Tarikh tamat','30 Disember 2026'],['Status','Pembayaran diperlukan']],
+            action:'Bayar RM 148.50', actionTitle:'Pembayaran sedia', actionText:'Pembayaran demo selamat boleh disahkan.' }
     },
     'Technical Support': {
-        en: {
-            title: 'Technical Support Portal',
-            subtitle: 'Service ticket created automatically.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Ticket Number', '#VF-2048'],
-                ['Issue Reported', 'Internet / WiFi Disconnection'],
-                ['Diagnostic Result', 'Line drop detected'],
-                ['Assigned Technician', 'Unit 7 (ETA 24 hours)'],
-                ['Ticket Status', 'In Progress']
-            ],
-            action: 'Confirm Ticket'
-        },
-        ms: {
-            title: 'Portal Sokongan Teknikal',
-            subtitle: 'Tiket perkhidmatan dicipta secara automatik.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Nombor Tiket', '#VF-2048'],
-                ['Masalah Dilaporkan', 'Internet / WiFi Terputus'],
-                ['Hasil Diagnostik', 'Kesan talian terputus'],
-                ['Juruteknik Ditugaskan', 'Unit 7 (Anggaran 24 jam)'],
-                ['Status Tiket', 'Sedang Diproses']
-            ],
-            action: 'Sahkan Tiket'
-        }
+        icon:'⚙',
+        en: { title:'Technical Support', subtitle:'Automatic service checks and support ticket.',
+            fields:[['Ticket','#VF-2048'],['Issue','Internet disconnected'],['Diagnosis','Line drop detected'],['Status','In progress']],
+            action:'Confirm support ticket', actionTitle:'Ticket confirmed', actionText:'Your technical support request has been recorded.' },
+        ms: { title:'Sokongan Teknikal', subtitle:'Semakan perkhidmatan dan tiket sokongan automatik.',
+            fields:[['Tiket','#VF-2048'],['Masalah','Internet terputus'],['Diagnostik','Talian terputus'],['Status','Sedang diproses']],
+            action:'Sahkan tiket sokongan', actionTitle:'Tiket disahkan', actionText:'Permintaan sokongan teknikal telah direkodkan.' }
     },
     Appointments: {
-        en: {
-            title: 'Appointment Portal',
-            subtitle: 'Your appointment slot has been reserved.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Reference Number', 'APT-7731'],
-                ['Service Type', 'Customer Service Visit'],
-                ['Date & Time', '29 December 2026, 10:30 AM'],
-                ['Location', 'Putrajaya Service Centre'],
-                ['Status', 'Confirmed']
-            ],
-            action: 'Confirm Appointment'
-        },
-        ms: {
-            title: 'Portal Tempahan Janji Temu',
-            subtitle: 'Slot janji temu anda telah ditempah.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Nombor Rujukan', 'APT-7731'],
-                ['Jenis Perkhidmatan', 'Lawatan Khidmat Pelanggan'],
-                ['Tarikh & Masa', '29 Disember 2026, 10:30 AM'],
-                ['Lokasi', 'Pusat Perkhidmatan Putrajaya'],
-                ['Status', 'Disahkan']
-            ],
-            action: 'Sahkan Janji Temu'
-        }
-    },
-    Account: {
-        en: {
-            title: 'Account Management Portal',
-            subtitle: 'Profile and membership details.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Member Name', 'Ahmad Razak'],
-                ['Member ID', 'MEM-2026-7781'],
-                ['Account Status', 'Active'],
-                ['Registered Email', 'ahmad@example.com'],
-                ['Verification', 'Verified']
-            ],
-            action: 'Update Profile'
-        },
-        ms: {
-            title: 'Portal Pengurusan Akaun',
-            subtitle: 'Butiran profil dan keahlian anda.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Nama Ahli', 'Ahmad Razak'],
-                ['ID Ahli', 'MEM-2026-7781'],
-                ['Status Akaun', 'Aktif'],
-                ['E-mel Berdaftar', 'ahmad@example.com'],
-                ['Pengesahan', 'Disahkan']
-            ],
-            action: 'Kemaskini Profil'
-        }
+        icon:'▣',
+        en: { title:'Appointments', subtitle:'Manage your visit and reservation details.',
+            fields:[['Reference','APT-7731'],['Service','Customer service visit'],['Date','29 December 2026'],['Time','10:30 AM']],
+            action:'Confirm appointment', actionTitle:'Appointment confirmed', actionText:'Your visit has been reserved.' },
+        ms: { title:'Tempahan', subtitle:'Urus lawatan dan butiran tempahan anda.',
+            fields:[['Rujukan','APT-7731'],['Perkhidmatan','Lawatan khidmat pelanggan'],['Tarikh','29 Disember 2026'],['Masa','10:30 AM']],
+            action:'Sahkan tempahan', actionTitle:'Tempahan disahkan', actionText:'Lawatan anda telah ditempah.' }
     },
     'Human Operator': {
-        en: {
-            title: 'Customer Care Live Transfer',
-            subtitle: 'Priority queue for live customer care.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Queue Position', '#1'],
-                ['Estimated Wait', 'Less than 30 seconds'],
-                ['Assigned Agent', 'Siti Nurhaliza (CC-102)'],
-                ['Department', 'General Customer Care'],
-                ['Status', 'Connecting…']
-            ],
-            action: 'Request a Callback'
-        },
-        ms: {
-            title: 'Pemindahan Langsung Khidmat Pelanggan',
-            subtitle: 'Barisan keutamaan untuk khidmat pelanggan langsung.',
-            account: 'Ahmad Razak • 012-8841-2290',
-            fields: [
-                ['Kedudukan Barisan', '#1'],
-                ['Anggaran Menunggu', 'Kurang daripada 30 saat'],
-                ['Petugas Ditugaskan', 'Siti Nurhaliza (CC-102)'],
-                ['Jabatan', 'Khidmat Pelanggan Am'],
-                ['Status', 'Menyambung…']
-            ],
-            action: 'Minta Panggilan Balik'
-        }
+        icon:'S',
+        en: { title:'Human Operator', subtitle:'A live operator is available to continue the conversation.',
+            fields:[['Agent','Siti Nurhaliza'],['Queue','Position 1'],['Wait','Less than 30 seconds'],['Status','Connected']] },
+        ms: { title:'Petugas Manusia', subtitle:'Petugas langsung tersedia untuk meneruskan perbualan.',
+            fields:[['Petugas','Siti Nurhaliza'],['Barisan','Kedudukan 1'],['Menunggu','Kurang 30 saat'],['Status','Disambung']] }
     }
 };
 
-function renderPortal() {
-    const key = Object.keys(DEPT_DATA).find(k =>
-        k.toLowerCase() === deptFromUrl.toLowerCase()
-    ) || 'Billing';
+const key = Object.keys(DATA).find(item => item.toLowerCase() === deptName.toLowerCase()) || 'Billing';
+const isHuman = key === 'Human Operator';
 
-    const data = DEPT_DATA[key][currentLang];
-    portalTitle.textContent = data.title;
-    portalSubtitle.textContent = data.subtitle;
-    btnEN.classList.toggle('active', currentLang === 'en');
-    btnBM.classList.toggle('active', currentLang === 'ms');
+function setLang(nextLang) {
+    lang = nextLang;
+    document.getElementById('btnEN').classList.toggle('active', lang === 'en');
+    document.getElementById('btnBM').classList.toggle('active', lang === 'ms');
+    document.getElementById('backLabel').textContent = lang === 'ms' ? 'Kembali ke panggilan' : 'Back to call';
+    const data = DATA[key][lang];
+    document.getElementById('portalTitle').textContent = data.title;
+    document.getElementById('portalSubtitle').textContent = data.subtitle;
+    document.getElementById('serviceIcon').textContent = DATA[key].icon;
+    document.getElementById('serviceEyebrow').textContent = lang === 'ms' ? 'PERKHIDMATAN VOICEFLOW' : 'VOICEFLOW SERVICE';
+    document.getElementById('serviceFields').innerHTML = data.fields.map(([label,value]) =>
+        `<div><span>${label}</span><strong>${value}</strong></div>`
+    ).join('');
 
-    portalBody.innerHTML = `
-        <div style="background:#f7fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px 20px; margin-bottom:16px;">
-            <p style="margin:0; font-weight:700; color:#1a2b4c; font-size:18px;">${data.account}</p>
-        </div>
-        <div class="stat" style="text-align:left; padding:25px; margin-bottom:20px;">
-            ${data.fields.map(([label, value]) => `
-                <div style="margin-bottom:14px;">
-                    <h3 style="margin-bottom:4px;">${label}</h3>
-                    <p style="font-size:20px; margin:0; color:#1a2b4c; font-weight:bold;">${value}</p>
-                </div>
-            `).join('')}
-            <div class="buttons" style="margin-top:20px;">
-                <button class="btn-green" onclick="handleAction('${data.action}')">${data.action}</button>
-            </div>
-        </div>
-    `;
-
-    backBtn.textContent = currentLang === 'ms' ? '⬅ Kembali ke IVR' : '⬅ Back to IVR';
-    rateBtn.textContent = currentLang === 'ms' ? '⭐ Beri Penilaian' : '⭐ Rate Service';
-}
-
-function handleAction(actionLabel) {
-    if (key === 'Human Operator' && /callback|Panggilan/i.test(actionLabel)) {
-        const phonePrompt = currentLang === 'ms'
-            ? 'Masukkan nombor telefon untuk panggilan balik:'
-            : 'Enter your phone number for a callback:';
-        const phoneNumber = prompt(phonePrompt);
-        if (!phoneNumber) return;
-        fetch('/api/callback', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ phone_number: phoneNumber })
-        }).then(response => response.json()).then(data => {
-            alert(data.message || data.error);
-        }).catch(() => alert(currentLang === 'ms'
-            ? 'Panggilan balik tidak dapat didaftarkan.'
-            : 'Callback could not be registered.'));
-        return;
+    if (isHuman) {
+        document.getElementById('operatorName').textContent = lang === 'ms' ? 'Siti Nurhaliza' : 'Siti Nurhaliza';
+        document.getElementById('operatorStatus').innerHTML = `<i></i>${lang === 'ms' ? ' Tersedia sekarang' : ' Available now'}`;
+        document.getElementById('queueBadge').textContent = lang === 'ms' ? 'Barisan 01' : 'Queue 01';
+        document.getElementById('operatorInput').placeholder = lang === 'ms' ? 'Balas kepada petugas...' : 'Reply to the operator...';
+        document.getElementById('operatorSend').textContent = lang === 'ms' ? 'Hantar' : 'Send';
+        document.getElementById('callbackAction').textContent = lang === 'ms' ? 'Minta panggilan balik' : 'Request callback';
+        document.getElementById('feedbackAction').textContent = lang === 'ms' ? 'Tamat & beri penilaian' : 'End & rate';
+    } else {
+        document.getElementById('actionTitle').textContent = data.actionTitle;
+        document.getElementById('actionText').textContent = data.actionText;
+        document.getElementById('mainAction').textContent = data.action;
     }
-    const msg = currentLang === 'ms'
-        ? `✅ ${actionLabel}: Tindakan berjaya diselesaikan (Demo FYP).`
-        : `✅ ${actionLabel}: Action completed successfully (FYP Demo).`;
-    alert(msg);
 }
 
-function setLang(lang) {
-    currentLang = lang;
-    renderPortal();
+function escapeOperatorText(value) {
+    return String(value).replace(/[&<>"']/g, character =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character])
+    );
 }
 
-renderPortal();
+function addOperatorMessage(speaker, text) {
+    const chat = document.getElementById('operatorChat');
+    const row = document.createElement('div');
+    row.className = `operator-message ${speaker}`;
+    row.innerHTML = `<span>${speaker === 'user' ? 'You' : 'Siti'}</span><div>${escapeOperatorText(text)}</div>`;
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function sendOperatorMessage() {
+    const input = document.getElementById('operatorInput');
+    const text = input.value.trim();
+    if (!text) return;
+    addOperatorMessage('user', text);
+    input.value = '';
+    setTimeout(() => {
+        addOperatorMessage('operator', lang === 'ms'
+            ? 'Terima kasih. Saya faham masalah anda dan sedang menyemak maklumat yang berkaitan.'
+            : 'Thank you. I understand your request and am checking the relevant information for you.');
+    }, 650);
+}
+
+document.getElementById('operatorSend').addEventListener('click', sendOperatorMessage);
+document.getElementById('operatorInput').addEventListener('keydown', event => {
+    if (event.key === 'Enter') sendOperatorMessage();
+});
+document.getElementById('callbackAction').addEventListener('click', () => {
+    const phone = prompt(lang === 'ms' ? 'Masukkan nombor telefon:' : 'Enter a phone number:');
+    if (!phone) return;
+    fetch('/api/callback', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({phone_number:phone})
+    }).then(response => response.json()).then(data => {
+        addOperatorMessage('operator', data.message || data.error);
+    }).catch(() => addOperatorMessage('operator', lang === 'ms'
+        ? 'Permintaan panggilan balik tidak dapat disimpan.'
+        : 'The callback request could not be saved.'));
+});
+document.getElementById('mainAction').addEventListener('click', () => {
+    document.getElementById('actionText').textContent = lang === 'ms'
+        ? 'Tindakan berjaya diselesaikan dalam simulasi.'
+        : 'The action was completed successfully in the simulator.';
+    document.getElementById('mainAction').disabled = true;
+});
+
+document.getElementById('operatorView').hidden = !isHuman;
+document.getElementById('regularView').hidden = isHuman;
+setLang(lang);
+if (isHuman) {
+    addOperatorMessage('operator', lang === 'ms'
+        ? 'Hello, saya Siti dari VoiceFlow. Bagaimana saya boleh membantu anda?'
+        : 'Hello, I am Siti from VoiceFlow. How can I help you today?');
+}
 </script>
 {% endblock %}
