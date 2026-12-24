@@ -1,0 +1,11 @@
+.env
+.env.*
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+build/
+dist/
+*.db
+secret.key

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tabs">
+    {% for key, name in [('dashboard','Dashboard'),('calls','Calls'),('desk','Agent desk'),('records','Requests'),('keywords','Voice keywords'),('evaluation','Evaluation'),('settings','Settings')] %}
+    <a href="/admin/{{ key }}" class="{{ 'on' if tab == key }}">{{ name }}</a>
+    {% endfor %}
+    <a href="/logout" class="right">Log out</a>
+</div>
+{% block panel %}{% endblock %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

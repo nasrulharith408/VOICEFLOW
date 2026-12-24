@@ -1,0 +1,16 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<p data-page="desk">Callers waiting for a person appear here. Keep this open in one window and call from another to demonstrate the handover.</p>
+<div class="grid2">
+    <div class="panel"><h2>Queue</h2><div id="queue"></div></div>
+    <div class="panel"><h2 id="deskTitle">Select a caller</h2>
+        <div id="lines" class="chat"></div>
+        <form id="reply" class="typebar" hidden>
+            <input id="replyText" maxlength="500" placeholder="Type your reply to the caller…">
+            <button class="btn">Send</button>
+            <button class="btn red" type="button" id="resolveBtn">Resolve call</button>
+        </form>
+        <button class="btn" type="button" id="acceptBtn" hidden>Accept call</button>
+    </div>
+</div>
+{% endblock %}

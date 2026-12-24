@@ -1,0 +1,14 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<div class="row" data-page="evaluation">
+    <a class="btn grey" href="/admin/export/study.csv">Export task results</a>
+    <a class="btn grey" href="/admin/export/sus.csv">Export SUS answers</a>
+    <button class="btn red" type="button" id="clearBtn">Clear all evaluation data</button>
+</div>
+<div class="panel"><h2>Traditional IVR compared with VoiceFlow</h2>
+    <table><thead><tr><th>System</th><th>Participants</th><th>Attempts</th><th>Avg time of successful tasks (s)</th><th>Avg errors</th><th>Success</th><th>SUS</th></tr></thead><tbody id="summary"></tbody></table>
+</div>
+<div class="panel scroll"><h2>All attempts</h2>
+    <table><thead><tr><th>Participant</th><th>System</th><th>Task</th><th>Seconds</th><th>Errors</th><th>Completed</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+{% endblock %}

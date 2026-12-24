@@ -1,0 +1,8 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<div class="row" data-page="records"><a class="btn grey" href="/admin/export/records.csv">Export CSV</a></div>
+<div class="panel scroll"><table>
+    <thead><tr><th>Time</th><th>Type</th><th>Reference</th><th>Detail</th><th>Status</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+</table></div>
+{% endblock %}

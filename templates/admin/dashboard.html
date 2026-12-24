@@ -1,0 +1,10 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<div class="cards" id="cards" data-page="dashboard"></div>
+<div class="grid3">
+    <div class="panel"><h2>Departments</h2><div id="departments"></div></div>
+    <div class="panel"><h2>Languages</h2><div id="languages"></div></div>
+    <div class="panel"><h2>Caller types</h2><div id="types"></div></div>
+</div>
+<p class="muted small">“Resolved” means a self-service task was completed or an agent closed the call. Evaluation calls are not counted here. Response time is server processing only; it excludes the browser’s speech recognition.</p>
+{% endblock %}

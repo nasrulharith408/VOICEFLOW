@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Why VoiceFlow?</h1>
+<p>Based on the preliminary survey of 47 respondents, Nielsen’s Heuristics and Cognitive Load Theory.</p>
+<div class="cards">
+    <div class="card bad"><h3>Frustrated by current IVR</h3><b>95.7%</b></div>
+    <div class="card bad"><h3>Could not reach a human or resolve the issue</h3><b>70.2%</b></div>
+    <div class="card good"><h3>Say a user-centred IVR would help</h3><b>93.6%</b></div>
+</div>
+<div class="panel">
+    <h2>Problems and how the prototype answers them</h2>
+    <table>
+        <thead><tr><th>Problem</th><th>Design answer</th><th>Requirement</th></tr></thead>
+        <tbody>
+            <tr><td>English only, fast automated voice</td><td>English or Bahasa Melayu chosen first, adjustable speaking speed</td><td>FR1, NFR3</td></tr>
+            <tr><td>Keypad only</td><td>Speak naturally, type or press keys</td><td>FR2</td></tr>
+            <tr><td>Menus too long (45.7%)</td><td>No more than 4 choices at any level</td><td>FR3</td></tr>
+            <tr><td>Same menu for everyone</td><td>Menu adapts to citizen, customer, patient or business</td><td>FR4</td></tr>
+            <tr><td>Cannot reach a person</td><td>Agent on key 0 at every menu, and automatically after two failures</td><td>FR5</td></tr>
+            <tr><td>Long waiting</td><td>Callback offered when the wait is over 3 minutes</td><td>FR6</td></tr>
+        </tbody>
+    </table>
+</div>
+<p><a class="btn" href="/ivr">Try the simulator</a> <a class="btn grey" href="/evaluate">Run the comparison test</a></p>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Usability evaluation</h1>
+<p>Compare the two systems as described in the thesis (Phase 5): task completion time, error rate and System Usability Scale.</p>
+
+<div class="panel">
+    <h2>1. Participant code</h2>
+    <div class="row">
+        <input id="participant" maxlength="12" placeholder="e.g. P01">
+        <button id="saveCode" class="btn" type="button">Use this code</button>
+        <span id="codeMsg" class="muted"></span>
+    </div>
+    <p class="muted small">Use a code, not a name. To reduce learning effects, let half your participants start with each system.</p>
+</div>
+
+<div class="panel">
+    <h2>2. Tasks</h2>
+    <table>
+        <thead><tr><th>Task</th><th>Traditional IVR</th><th>VoiceFlow</th></tr></thead>
+        <tbody>
+        {% for code, text in [('balance', 'Find out your outstanding bill balance'), ('tech', 'Report that your broadband internet is broken'), ('book', 'Book a new appointment'), ('account', 'Report a lost card')] %}
+            <tr><td>{{ text }}</td>
+                <td><button type="button" class="btn grey" data-system="traditional" data-task="{{ code }}">Start</button></td>
+                <td><button type="button" class="btn" data-system="voiceflow" data-task="{{ code }}">Start</button></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>3. System Usability Scale</h2>
+    <div class="row">
+        <label>Rating for <select id="susSystem"><option value="voiceflow">VoiceFlow</option><option value="traditional">Traditional IVR</option></select></label>
+        <span class="muted">1 = strongly disagree, 5 = strongly agree</span>
+    </div>
+    <form id="susForm">
+        {% set questions = ['I think that I would like to use this system frequently.', 'I found the system unnecessarily complex.', 'I thought the system was easy to use.', 'I think that I would need the support of a technical person to be able to use this system.', 'I found the various functions in this system were well integrated.', 'I thought there was too much inconsistency in this system.', 'I would imagine that most people would learn to use this system very quickly.', 'I found the system very cumbersome to use.', 'I felt very confident using the system.', 'I needed to learn a lot of things before I could get going with this system.'] %}
+        {% for q in questions %}
+        {% set group = 'q' ~ loop.index %}
+        <fieldset><legend>{{ loop.index }}. {{ q }}</legend>
+            {% for n in range(1, 6) %}<label><input type="radio" name="{{ group }}" value="{{ n }}" required> {{ n }}</label>{% endfor %}
+        </fieldset>
+        {% endfor %}
+        <button class="btn">Submit SUS</button>
+        <span id="susMsg" class="muted"></span>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/evaluate.js') }}"></script>{% endblock %}

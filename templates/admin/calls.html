@@ -1,0 +1,9 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<div class="row" data-page="calls"><input id="search" placeholder="Search calls…"><a class="btn grey" href="/admin/export/calls.csv">Export CSV</a></div>
+<div class="panel scroll"><table>
+    <thead><tr><th>Time</th><th>Caller</th><th>Lang</th><th>Department</th><th>Status</th><th>Resolved</th><th>Rating</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+</table></div>
+<div class="panel" id="detail" hidden><h2>Transcript</h2><p id="detailComment" class="muted"></p><div id="lines" class="chat"></div></div>
+{% endblock %}

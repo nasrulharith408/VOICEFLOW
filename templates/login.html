@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel narrow">
+    <h1>Admin login</h1>
+    {% for message in get_flashed_messages() %}<p class="notice warn">{{ message }}</p>{% endfor %}
+    <form method="post" class="stack">
+        <input name="username" placeholder="Username" autocomplete="username" required>
+        <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
+        <button class="btn">Log in</button>
+    </form>
+    {% if show_hint %}<p class="muted small">Demo account: <code>admin</code> / <code>admin123</code> (change it in Settings).</p>{% endif %}
+</div>
+{% endblock %}

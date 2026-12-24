@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel narrow">
+    <h1>How was your call?</h1>
+    {% include "_rating.html" %}
+    <p><a href="/ivr">← Back to the simulator</a></p>
+</div>
+{% endblock %}
+{% block scripts %}<script>setupRating();</script>{% endblock %}

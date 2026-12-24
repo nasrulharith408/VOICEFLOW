@@ -1,0 +1,18 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<div class="grid2" data-page="keywords">
+    <div class="panel"><h2>Test what the system understands</h2>
+        <form id="testForm" class="typebar"><input id="testText" placeholder="e.g. my wifi is down" required><button class="btn">Test</button></form>
+        <p id="testResult"></p>
+    </div>
+    <div class="panel"><h2>Teach a new word or phrase</h2>
+        <form id="addForm" class="typebar">
+            <select id="intent">{% for i in intents %}<option>{{ i }}</option>{% endfor %}</select>
+            <input id="phrase" maxlength="60" placeholder="e.g. streamyx" required>
+            <button class="btn">Add</button>
+        </form>
+        <p class="muted small">Useful when a dialect or slang word is not recognised during testing. Built-in phrases are always active.</p>
+        <table><thead><tr><th>Intent</th><th>Phrase</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+</div>
+{% endblock %}

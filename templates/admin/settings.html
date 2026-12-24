@@ -1,0 +1,17 @@
+{% extends "admin/_layout.html" %}
+{% block panel %}
+<div class="grid2" data-page="settings">
+    <div class="panel"><h2>Agent queue</h2>
+        <form id="waitForm" class="typebar"><label>Estimated wait (minutes) <input id="wait" type="number" min="0" max="60" value="{{ wait }}" required></label><button class="btn">Save</button></form>
+        <p class="muted small">Above 3 minutes the caller is offered a callback (FR6).</p>
+    </div>
+    <div class="panel"><h2>Change password</h2>
+        <form id="passwordForm" class="stack">
+            <input type="password" id="oldPassword" placeholder="Current password" required>
+            <input type="password" id="newPassword" placeholder="New password (8+ characters)" minlength="8" required>
+            <button class="btn">Change password</button>
+        </form>
+    </div>
+</div>
+<p id="settingsMsg" role="status"></p>
+{% endblock %}

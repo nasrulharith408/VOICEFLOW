@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="taskBar" class="notice task" hidden></div>
+<div class="notice">This is a scripted stand-in for a <strong>traditional keypad IVR</strong>: long greeting, five or more options, English only, no speech. It is the “before” in your before/after test.</div>
+<div class="simulator">
+    <section class="phone">
+        <header class="phone-top"><div><strong>Traditional IVR</strong><small>Keypad only</small></div></header>
+        <div class="statusline"><span id="status">Ready to call</span><span id="timer">00:00</span></div>
+        <div id="chat" class="chat"><p class="placeholder">Press the green button to call.</p></div>
+        <div class="callrow">
+            <button id="startBtn" class="round green" type="button">📞<span>Call</span></button>
+            <button id="endBtn" class="round red" type="button" disabled>✖<span>End</span></button>
+        </div>
+        <div id="keypad" class="keypad"></div>
+    </section>
+    <aside class="side">
+        <div class="panel">
+            <h2>This call</h2>
+            <dl><dt>Wrong key presses</dt><dd id="errorCount">0</dd><dt>Keys pressed</dt><dd id="pressCount">0</dd></dl>
+            <label><input type="checkbox" id="soundOn" checked> Play voice prompts</label>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+<script src="{{ url_for('static', filename='js/traditional.js') }}"></script>
+{% endblock %}

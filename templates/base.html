@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}VoiceFlow{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav>
+    <a class="logo" href="/ivr">🎙️ VoiceFlow</a>
+    <div class="navlinks">
+        {% for url, name in [('/ivr', 'Simulator'), ('/traditional', 'Traditional IVR'), ('/evaluate', 'Evaluation'), ('/why-voiceflow', 'Why VoiceFlow'), ('/admin/dashboard' if session.get('user') else '/login', 'Admin')] %}
+        <a href="{{ url }}" class="{{ 'on' if request.path == url }}">{{ name }}</a>
+        {% endfor %}
+    </div>
+</nav>
+<main>{% block content %}{% endblock %}</main>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
